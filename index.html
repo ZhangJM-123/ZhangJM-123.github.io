@@ -896,8 +896,10 @@ kbd {
   touch-action: none;
 }
 
-/* HUD Settings Trigger Pill */
-#hud-settings-btn {
+/* HUD Settings & Save Trigger Pills */
+#hud-settings-btn,
+.hud-pill-save,
+.hud-pill-load {
   pointer-events: auto;
   cursor: pointer;
   background: rgba(255, 42, 133, 0.25);
@@ -907,6 +909,31 @@ kbd {
   padding: 3px 11px;
   font-size: 11px;
   font-weight: 800;
+}
+
+.hud-pill-save {
+  background: rgba(46, 230, 117, 0.24);
+  border-color: rgba(46, 230, 117, 0.72);
+}
+
+.hud-pill-load {
+  background: rgba(0, 240, 255, 0.22);
+  border-color: rgba(0, 240, 255, 0.68);
+}
+
+.continue-save-btn {
+  background: linear-gradient(135deg, #16a34a, #2ee675) !important;
+  color: #04130a !important;
+  box-shadow: 0 10px 28px rgba(46, 230, 117, 0.45) !important;
+}
+
+.continue-save-btn.hidden {
+  display: none !important;
+}
+
+.save-slot-card.has-save {
+  border-color: rgba(0, 240, 255, 0.36);
+  background: rgba(0, 240, 255, 0.05);
 }
 
 body.touch-mode-active #keybar span:not(.keep-on-touch) {
@@ -1287,7 +1314,9 @@ body.touch-mode-active #keybar span:not(.keep-on-touch) {
 
     <div class="title-footer">
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        <button id="continue-save-btn" class="start-btn continue-save-btn hidden">▶ 继续本机存档</button>
         <button id="start-game-btn" class="start-btn">进入雷奥尼达 · PLAY VICE VI</button>
+        <button id="title-save-modal-btn" class="replay-intro-btn">💾 本机存档仓</button>
         <button id="title-settings-btn" class="replay-intro-btn">⚙️ 操控模式与灵敏度</button>
       </div>
       <div class="controls-quick">
@@ -1296,10 +1325,10 @@ body.touch-mode-active #keybar span:not(.keep-on-touch) {
         <span>双主角 <kbd>Tab</kbd></span>
         <span>搭档 <kbd>G</kbd></span>
         <span>3D 地图 <kbd>M</kbd></span>
+        <span>快捷保存 <kbd>K</kbd>/<kbd>F5</kbd></span>
+        <span>存档仓 <kbd>P</kbd></span>
         <span>冲刺/氮气 <kbd>Shift</kbd></span>
-        <span>漂移/拉升 <kbd>Space</kbd></span>
         <span>射击 <kbd>左键</kbd>/<kbd>J</kbd></span>
-        <span>瞄准 <kbd>右键</kbd>/<kbd>V</kbd></span>
         <span>交互 <kbd>E</kbd></span>
         <span>设置/键位 <kbd>O</kbd></span>
       </div>
@@ -1314,10 +1343,10 @@ body.touch-mode-active #keybar span:not(.keep-on-touch) {
       <span><kbd>F</kbd> 乘驾</span>
       <span><kbd>E</kbd> 交互</span>
       <span><kbd>1-6</kbd> 武器</span>
-      <span><kbd>R</kbd> 电台</span>
-      <span><kbd>T</kbd> 昼夜</span>
-      <span><kbd>M</kbd> 3D地图/13章任务</span>
-      <button id="hud-settings-btn" class="keep-on-touch">⚙️ 操控/灵敏度 [O]</button>
+      <span><kbd>M</kbd> 3D地图/13章</span>
+      <button id="hud-quicksave-btn" class="keep-on-touch hud-pill-save">💾 保存 [K]</button>
+      <button id="hud-save-modal-btn" class="keep-on-touch hud-pill-load">📂 存档 [P]</button>
+      <button id="hud-settings-btn" class="keep-on-touch">⚙️ 设置 [O]</button>
     </div>
 
     <div id="mission-hud">
@@ -1520,7 +1549,41 @@ body.touch-mode-active #keybar span:not(.keep-on-touch) {
         </div>
         <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <span style="font-size:12px;color:rgba(255,255,255,0.72);">支持自由拖拽每个虚拟按键位置、单独调节按钮缩放大小与透明度（自动保存）</span>
-          <button id="open-touch-editor-btn" class="buy-btn" style="background:var(--vice-gold);color:#10121c;">🛠️ 自定义触控键位布局</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="open-touch-editor-btn" class="buy-btn" style="background:var(--vice-gold);color:#10121c;">🛠️ 自定义触控键位布局</button>
+            <button id="open-save-from-settings-btn" class="buy-btn">💾 打开本机存档仓</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Per-Device Persistent Save & Auto-Save Vault Modal [P] -->
+  <div id="save-modal" class="modal-overlay">
+    <div class="modal-panel" style="max-width:860px;">
+      <div class="modal-header">
+        <div>
+          <h2>💾 本机专属持久化存档仓 · SAVE VAULT</h2>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:12px;">
+            <span id="save-device-id" style="color:#ffc83d;font-weight:800;">本机专属档案号：加载中...</span>
+            <span id="autosave-countdown" style="color:#00f0ff;font-weight:700;">每 5 分钟自动保存一次</span>
+          </div>
+        </div>
+        <button id="close-save-btn" class="close-btn">关闭 [ESC / P]</button>
+      </div>
+
+      <p style="font-size:12.5px;color:rgba(255,255,255,0.78);margin-bottom:14px;line-height:1.5;">
+        采用 <strong>IndexedDB + LocalStorage 双引擎本地磁盘持久化</strong>：每台电脑、手机或平板均拥有各自独立的本机存档；游玩时<strong>每 5 分钟自动保存</strong>（关闭浏览器或关机重启后依然完整保留），您也可随时点击 <strong>💾 保存 [K / F5]</strong> 手动存档，或导出备份文件。
+      </p>
+
+      <div id="save-slots-grid" class="shop-grid"></div>
+
+      <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.12);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <span style="font-size:12px;color:rgba(255,255,255,0.65);">可选跨浏览器/防清缓存本地文件备份：</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="export-save-btn" class="close-btn">📤 导出存档文件 (.json)</button>
+          <button id="import-save-btn" class="close-btn">📥 导入存档文件</button>
+          <input id="import-save-file" type="file" accept=".json,application/json" style="display:none;" />
         </div>
       </div>
     </div>
@@ -10635,6 +10698,31 @@ class MissionsAndUI {
     }, 240);
   }
 
+  restoreMissionProgress(missionIdx, stageIdx, completedAll) {
+    for (const e of this.stageEntities) {
+      e.dead = true;
+      e.deadTimer = 0.05;
+    }
+    this.stageEntities = [];
+    this.stageTargetCar = null;
+
+    if (completedAll || missionIdx >= STORY_MISSIONS.length) {
+      this.missionCompletedAll = true;
+      this.missionIndex = STORY_MISSIONS.length;
+      this.stageIndex = 0;
+      this.elMissionTitle.textContent = '雷奥尼达十三章传奇 · 全通关漫游';
+      this.elMissionObj.textContent = '13 章主线与卡拉加景区任务全部达成！开启 3D 全景沙盘可随时重玩任意章节或快速传送。';
+      this.beaconGroup.visible = false;
+      return;
+    }
+
+    this.missionCompletedAll = false;
+    this.missionIndex = Math.max(0, Math.min(STORY_MISSIONS.length - 1, missionIdx));
+    const m = STORY_MISSIONS[this.missionIndex];
+    this.stageIndex = Math.max(0, Math.min(m.stages.length - 1, stageIdx || 0));
+    this.setupCurrentStage(true);
+  }
+
   startMission(idx) {
     for (const e of this.stageEntities) {
       e.dead = true;
@@ -10654,10 +10742,10 @@ class MissionsAndUI {
     this.missionCompletedAll = false;
     this.missionIndex = idx;
     this.stageIndex = 0;
-    this.setupCurrentStage();
+    this.setupCurrentStage(false);
   }
 
-  setupCurrentStage() {
+  setupCurrentStage(isRestoring = false) {
     const m = STORY_MISSIONS[this.missionIndex];
     if (!m) return;
     const st = m.stages[this.stageIndex];
@@ -10669,11 +10757,13 @@ class MissionsAndUI {
       this.elMapProgress.textContent = `第 ${this.missionIndex + 1} / ${STORY_MISSIONS.length} 章`;
     }
 
-    if (st.dialogue) this.showSubtitle(st.dialogue, 6.5);
-    if (st.grantWeapon) this.sim.grantWeapon(st.grantWeapon, 150);
-    if (st.autoPartner && !this.sim.partnerFollow) this.sim.togglePartnerMode();
-    if (st.wantedMin && this.sim.wantedLevel < st.wantedMin) {
-      this.sim.addWanted(st.wantedMin, '重大武装案件警报');
+    if (!isRestoring) {
+      if (st.dialogue) this.showSubtitle(st.dialogue, 6.5);
+      if (st.grantWeapon) this.sim.grantWeapon(st.grantWeapon, 150);
+      if (st.autoPartner && !this.sim.partnerFollow) this.sim.togglePartnerMode();
+      if (st.wantedMin && this.sim.wantedLevel < st.wantedMin) {
+        this.sim.addWanted(st.wantedMin, '重大武装案件警报');
+      }
     }
 
     this.stageEntities = [];
@@ -10711,6 +10801,7 @@ class MissionsAndUI {
       this.audio.playMissionFanfare();
       this.showBanner('MISSION PASSED!', `${m.title} · 奖励 +$${m.reward.toLocaleString()}`, '#ffc83d', 4.5);
       this.startMission(this.missionIndex + 1);
+      if (this.onMissionPassed) this.onMissionPassed(m);
     } else {
       this.audio.playCashSound();
       this.setupCurrentStage();
@@ -11614,6 +11705,13 @@ class MissionsAndUI {
     this.gps3DGeo.setFromPoints(pts);
   }
 
+  getDistrictName(x, z) {
+    const distObj = DISTRICTS.find(
+      (d) => x >= d.minX && x <= d.maxX && z >= d.minZ && z <= d.maxZ
+    );
+    return distObj ? distObj.name : 'ATLANTIC OCEAN 大西洋海域';
+  }
+
   update(dt) {
     this.updateMissionLogic();
     this.update3DGPSRibbon();
@@ -11933,6 +12031,7 @@ class InputAndSettingsManager {
   isBlockingGameplay() {
     return (
       Boolean(this.game.briefOpen) ||
+      Boolean(this.game.saves && this.game.saves.isModalOpen()) ||
       this.editingLayout ||
       this.elModePrompt.classList.contains('open') ||
       this.elSettingsModal.classList.contains('open')
@@ -12543,6 +12642,772 @@ return { InputAndSettingsManager: InputAndSettingsManager };
 })();
 
 
+// === MODULE: src/save_system.js ===
+__MODULES['src/save_system.js'] = (function() {
+const { WEAPONS, STORY_MISSIONS } = __MODULES['src/config.js'];
+
+const LS_DEVICE_ID_KEY = 'vice_vi_device_id_v1';
+const LS_SAVES_KEY = 'vice_vi_device_saves_v1';
+const IDB_NAME = 'ViceVI_Leonida_SaveVault_v1';
+const IDB_STORE = 'device_saves';
+const AUTO_SAVE_INTERVAL_SEC = 300; // Every 5 minutes (300 seconds)
+
+const SLOT_DEFS = [
+  { id: 'auto', title: '⚡ 自动存档槽 (Auto-Save)', isAuto: true },
+  { id: 'slot1', title: '📌 手动存档位 1 (快捷保存槽)', isAuto: false },
+  { id: 'slot2', title: '📌 手动存档位 2', isAuto: false },
+  { id: 'slot3', title: '📌 手动存档位 3', isAuto: false }
+];
+
+function formatTimestamp(ts) {
+  if (!ts) return '未知时间';
+  const d = new Date(ts);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function detectPlatformTag() {
+  const ua = (navigator && navigator.userAgent) || '';
+  if (/iPad/i.test(ua)) return 'iPad';
+  if (/iPhone/i.test(ua)) return 'iPhone';
+  if (/Android/i.test(ua)) return 'Android';
+  if (/Macintosh|Mac OS/i.test(ua)) return 'Mac';
+  if (/Win/i.test(ua)) return 'Windows';
+  return 'Device';
+}
+class DeviceSaveSystem {
+  constructor(game) {
+    this.game = game;
+    this.autoSaveInterval = AUTO_SAVE_INTERVAL_SEC;
+    this.autoSaveAccum = 0;
+    this.activeManualSlot = 'slot1';
+    this._idb = null;
+
+    this.deviceId = this.initOrLoadDeviceId();
+    this.slots = {
+      auto: null,
+      slot1: null,
+      slot2: null,
+      slot3: null
+    };
+
+    // 1. Synchronous load from localStorage immediately so Title Screen knows right away
+    this.loadFromLocalStorage();
+
+    // 2. Request OS-level non-evictable persistent storage + open IndexedDB mirror
+    this.requestPersistentStorage();
+    this.initIndexedDB();
+
+    // 3. Bind UI & lifecycle safety hooks (survives tab close, browser quit & OS shutdown)
+    this.initDOM();
+    this.bindLifecycleHooks();
+    this.refreshTitleContinueUI();
+  }
+
+  initOrLoadDeviceId() {
+    try {
+      const existing = localStorage.getItem(LS_DEVICE_ID_KEY);
+      if (existing) return existing;
+    } catch (_) {}
+
+    const randHex = Math.floor(0x1000 + Math.random() * 0xefff).toString(16).toUpperCase();
+    const randHex2 = Math.floor(0x1000 + Math.random() * 0xefff).toString(16).toUpperCase();
+    const id = `${detectPlatformTag()}-${randHex}-${randHex2}`;
+    try {
+      localStorage.setItem(LS_DEVICE_ID_KEY, id);
+    } catch (_) {}
+    return id;
+  }
+
+  requestPersistentStorage() {
+    try {
+      if (navigator.storage && typeof navigator.storage.persist === 'function') {
+        const res = navigator.storage.persist();
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  loadFromLocalStorage() {
+    try {
+      const raw = localStorage.getItem(LS_SAVES_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        for (const def of SLOT_DEFS) {
+          if (parsed[def.id] && parsed[def.id].savedAt) {
+            this.slots[def.id] = parsed[def.id];
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  writeToLocalStorage() {
+    try {
+      localStorage.setItem(LS_SAVES_KEY, JSON.stringify(this.slots));
+      localStorage.setItem(LS_DEVICE_ID_KEY, this.deviceId);
+    } catch (_) {}
+  }
+
+  initIndexedDB() {
+    try {
+      if (typeof indexedDB === 'undefined' || !indexedDB || typeof indexedDB.open !== 'function') return;
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE, { keyPath: 'slotId' });
+        }
+      };
+      req.onsuccess = (e) => {
+        this._idb = e.target.result;
+        this.syncFromIndexedDB();
+      };
+      req.onerror = () => {};
+    } catch (_) {}
+  }
+
+  syncFromIndexedDB() {
+    if (!this._idb) return;
+    try {
+      const tx = this._idb.transaction(IDB_STORE, 'readonly');
+      const store = tx.objectStore(IDB_STORE);
+      const getAllReq = store.getAll();
+      getAllReq.onsuccess = () => {
+        const records = getAllReq.result || [];
+        let updated = false;
+        for (const rec of records) {
+          if (!rec || !rec.slotId || !rec.payload) continue;
+          if (rec.slotId === '__device_meta__' && rec.payload.deviceId) {
+            this.deviceId = rec.payload.deviceId;
+            continue;
+          }
+          if (!(rec.slotId in this.slots)) continue;
+          const cur = this.slots[rec.slotId];
+          if (!cur || (rec.payload.savedAt || 0) > (cur.savedAt || 0)) {
+            this.slots[rec.slotId] = rec.payload;
+            updated = true;
+          }
+        }
+        if (updated) {
+          this.writeToLocalStorage();
+          this.refreshTitleContinueUI();
+          if (this.isModalOpen()) this.renderSaveSlotsUI();
+        } else {
+          // Ensure localStorage saves are also mirrored into IndexedDB
+          this.writeAllToIndexedDB();
+        }
+      };
+    } catch (_) {}
+  }
+
+  writeSlotToIndexedDB(slotId, payload) {
+    if (!this._idb) return;
+    try {
+      const tx = this._idb.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      if (payload === null) {
+        store.delete(slotId);
+      } else {
+        store.put({ slotId, payload });
+      }
+      store.put({ slotId: '__device_meta__', payload: { deviceId: this.deviceId } });
+    } catch (_) {}
+  }
+
+  writeAllToIndexedDB() {
+    if (!this._idb) return;
+    for (const def of SLOT_DEFS) {
+      if (this.slots[def.id]) {
+        this.writeSlotToIndexedDB(def.id, this.slots[def.id]);
+      }
+    }
+  }
+
+  bindLifecycleHooks() {
+    // Automatically safeguard progress into 'auto' slot if user closes browser, refreshes, or powers off!
+    const emergencySave = () => {
+      if (this.game && this.game.started) {
+        this.saveToSlot('auto', '退出/后台自动保护存档', true);
+      }
+    };
+    window.addEventListener('pagehide', emergencySave);
+    window.addEventListener('beforeunload', emergencySave);
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') emergencySave();
+      });
+    }
+  }
+
+  isModalOpen() {
+    return Boolean(this.elSaveModal && this.elSaveModal.classList.contains('open'));
+  }
+
+  initDOM() {
+    this.elSaveModal = document.getElementById('save-modal');
+    this.elSaveSlotsGrid = document.getElementById('save-slots-grid');
+    this.elDeviceBadge = document.getElementById('save-device-id');
+    this.elAutoCountdown = document.getElementById('autosave-countdown');
+    this.elContinueBtn = document.getElementById('continue-save-btn');
+    this.elImportInput = document.getElementById('import-save-file');
+
+    if (this.elDeviceBadge) {
+      this.elDeviceBadge.textContent = `本机专属档案号：${this.deviceId}`;
+    }
+
+    const openModal = (e) => {
+      if (e) e.stopPropagation();
+      if (document.pointerLockElement) document.exitPointerLock();
+      this.game.resetGameplayKeys();
+      this.renderSaveSlotsUI();
+      this.elSaveModal.classList.add('open');
+    };
+
+    const hudSaveModalBtn = document.getElementById('hud-save-modal-btn');
+    if (hudSaveModalBtn) hudSaveModalBtn.addEventListener('click', openModal);
+
+    const titleSaveModalBtn = document.getElementById('title-save-modal-btn');
+    if (titleSaveModalBtn) titleSaveModalBtn.addEventListener('click', openModal);
+
+    const settingsSaveBtn = document.getElementById('open-save-from-settings-btn');
+    if (settingsSaveBtn) {
+      settingsSaveBtn.addEventListener('click', (e) => {
+        const setModal = document.getElementById('settings-modal');
+        if (setModal) setModal.classList.remove('open');
+        openModal(e);
+      });
+    }
+
+    const quickSaveBtn = document.getElementById('hud-quicksave-btn');
+    if (quickSaveBtn) {
+      quickSaveBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.quickManualSave();
+      });
+    }
+
+    const closeBtn = document.getElementById('close-save-btn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        this.elSaveModal.classList.remove('open');
+        if (
+          this.game.started &&
+          (!this.game.ctrl || this.game.ctrl.config.mode === 'km') &&
+          !this.game.ui.isAnyModalOpen()
+        ) {
+          this.game.requestLockSafe();
+        }
+      });
+    }
+
+    if (this.elContinueBtn) {
+      this.elContinueBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const latest = this.getLatestSaveEntry();
+        if (latest) {
+          this.loadFromSlot(latest.slotId);
+        }
+      });
+    }
+
+    const exportBtn = document.getElementById('export-save-btn');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', () => this.exportSavesJSON());
+    }
+
+    const importBtn = document.getElementById('import-save-btn');
+    if (importBtn && this.elImportInput) {
+      importBtn.addEventListener('click', () => this.elImportInput.click());
+      this.elImportInput.addEventListener('change', (e) => this.handleImportFile(e));
+    }
+  }
+
+  toggleSaveModal() {
+    if (!this.elSaveModal) return;
+    const opening = !this.elSaveModal.classList.contains('open');
+    if (opening) {
+      this.game.resetGameplayKeys();
+      if (document.pointerLockElement) document.exitPointerLock();
+      this.renderSaveSlotsUI();
+      this.elSaveModal.classList.add('open');
+    } else {
+      this.elSaveModal.classList.remove('open');
+      if (
+        this.game.started &&
+        (!this.game.ctrl || this.game.ctrl.config.mode === 'km') &&
+        !this.game.ui.isAnyModalOpen()
+      ) {
+        this.game.requestLockSafe();
+      }
+    }
+  }
+
+  getLatestSaveEntry() {
+    let best = null;
+    for (const def of SLOT_DEFS) {
+      const data = this.slots[def.id];
+      if (data && data.savedAt) {
+        if (!best || data.savedAt > best.data.savedAt) {
+          best = { slotId: def.id, data };
+        }
+      }
+    }
+    return best;
+  }
+
+  refreshTitleContinueUI() {
+    if (!this.elContinueBtn) return;
+    const latest = this.getLatestSaveEntry();
+    if (!latest) {
+      this.elContinueBtn.classList.add('hidden');
+      return;
+    }
+    const d = latest.data;
+    const chapText = d.missionCompletedAll
+      ? '全13章通关'
+      : `第 ${(d.missionIndex || 0) + 1}/13 章`;
+    this.elContinueBtn.textContent = `▶ 继续本机存档 (${chapText} · $${(d.cash || 0).toLocaleString()})`;
+    this.elContinueBtn.classList.remove('hidden');
+  }
+
+  serializeGameState(note = '') {
+    const sim = this.game.sim;
+    const ui = this.game.ui;
+    const world = this.game.world;
+
+    const serializeChar = (c) => ({
+      x: Number(c.x.toFixed(2)),
+      y: Number(c.y.toFixed(2)),
+      z: Number(c.z.toFixed(2)),
+      rot: Number(c.rot.toFixed(4)),
+      hp: Math.round(c.hp),
+      maxHp: Math.round(c.maxHp),
+      armor: Math.round(c.armor),
+      maxArmor: Math.round(c.maxArmor),
+      stamina: Math.round(c.stamina)
+    });
+
+    const p = sim.player;
+    let activeVehicle = null;
+    if (p.vehicle && !p.vehicle.destroyed) {
+      const v = p.vehicle;
+      activeVehicle = {
+        specId: v.spec.id,
+        name: v.spec.name,
+        x: Number(v.x.toFixed(2)),
+        y: Number(v.y.toFixed(2)),
+        z: Number(v.z.toFixed(2)),
+        rot: Number(v.rot.toFixed(4)),
+        hp: Math.round(v.hp),
+        hasNitro: Boolean(v.hasNitro),
+        colorHex: v.paintMat && v.paintMat.color ? v.paintMat.color.getHex() : null
+      };
+    }
+
+    const ammoCopy = {};
+    for (const w of WEAPONS) {
+      if (w.id === 'fist') continue;
+      ammoCopy[w.id] = Number.isFinite(sim.ammo[w.id]) ? Math.round(sim.ammo[w.id]) : 999;
+    }
+
+    const allyCount = sim.npcs.filter((n) => !n.dead && n.role === 'ally').length;
+    const curMission = STORY_MISSIONS[ui.missionIndex];
+
+    return {
+      version: 1,
+      deviceId: this.deviceId,
+      savedAt: Date.now(),
+      note,
+      cash: Math.round(sim.cash),
+      ownedWeapons: Array.from(sim.ownedWeapons),
+      ammo: ammoCopy,
+      weaponIdx: sim.weaponIdx,
+      wantedLevel: sim.wantedLevel,
+      activeId: sim.activeId,
+      partnerFollow: Boolean(sim.partnerFollow),
+      camYaw: Number(sim.camYaw.toFixed(4)),
+      camPitch: Number(sim.camPitch.toFixed(4)),
+      protagonists: {
+        lucia: serializeChar(sim.protagonists.lucia),
+        jason: serializeChar(sim.protagonists.jason)
+      },
+      activeVehicle,
+      allyCount,
+      missionIndex: ui.missionIndex,
+      stageIndex: ui.stageIndex,
+      missionCompletedAll: Boolean(ui.missionCompletedAll),
+      missionTitle: ui.missionCompletedAll
+        ? '全 13 章通关漫游'
+        : (curMission ? curMission.title : '第 1 章'),
+      district: ui.getDistrictName(p.x, p.z),
+      customWaypoint: ui.customWaypoint ? { x: ui.customWaypoint.x, z: ui.customWaypoint.z } : null,
+      timeHours: Number(world.timeHours.toFixed(3))
+    };
+  }
+
+  saveToSlot(slotId, note = '', silent = false) {
+    if (!(slotId in this.slots)) return false;
+    const snap = this.serializeGameState(note);
+    this.slots[slotId] = snap;
+
+    // Persist synchronously to localStorage AND asynchronously to IndexedDB!
+    this.writeToLocalStorage();
+    this.writeSlotToIndexedDB(slotId, snap);
+    this.refreshTitleContinueUI();
+
+    if (slotId !== 'auto') {
+      this.activeManualSlot = slotId;
+    }
+    if (this.isModalOpen()) {
+      this.renderSaveSlotsUI();
+    }
+
+    if (!silent && this.game.ui) {
+      this.game.audio.playCashSound();
+      if (slotId === 'auto') {
+        this.game.ui.showSubtitle(`💾 本机自动存档已完成（每 5 分钟自动保存 · ${formatTimestamp(snap.savedAt).slice(11)}）`, 3.0);
+      } else {
+        this.game.ui.showBanner('GAME SAVED · 存档成功', `已保存至本机 [${slotId.toUpperCase()}] · 现金 $${snap.cash.toLocaleString()}`, '#2ee675', 2.4);
+      }
+    }
+    return true;
+  }
+
+  quickManualSave() {
+    if (!this.game.started) return false;
+    this.autoSaveAccum = 0; // Reset 5-min timer on manual save? Or keep independent: keeping independent is fine, let's keep independent!
+    return this.saveToSlot(this.activeManualSlot || 'slot1', '快捷手动保存', false);
+  }
+
+  deleteSlot(slotId) {
+    if (!(slotId in this.slots)) return;
+    this.slots[slotId] = null;
+    this.writeToLocalStorage();
+    this.writeSlotToIndexedDB(slotId, null);
+    this.refreshTitleContinueUI();
+    if (this.isModalOpen()) {
+      this.renderSaveSlotsUI();
+    }
+  }
+
+  loadFromSlot(slotId) {
+    const snap = this.slots[slotId];
+    if (!snap) return false;
+
+    this.applyGameState(snap);
+    if (this.elSaveModal) this.elSaveModal.classList.remove('open');
+
+    // Ensure game transitions from Title Screen into active 3D world if loaded from Title Screen
+    if (!this.game.started) {
+      this.game.startFromTitle(false);
+    } else if (
+      (!this.game.ctrl || this.game.ctrl.config.mode === 'km') &&
+      !this.game.ui.isAnyModalOpen()
+    ) {
+      this.game.requestLockSafe();
+    }
+
+    this.game.audio.playMissionFanfare();
+    this.game.ui.showBanner(
+      'SAVE LOADED · 读档完成',
+      `已恢复 ${formatTimestamp(snap.savedAt)} 进度 · $${(snap.cash || 0).toLocaleString()}`,
+      '#00f0ff',
+      3.0
+    );
+    return true;
+  }
+
+  applyGameState(snap) {
+    const sim = this.game.sim;
+    const ui = this.game.ui;
+    const world = this.game.world;
+
+    ui.closeModals();
+    sim.streetRace = null;
+    sim.skySwitch = null;
+    sim.wastedTimer = 0;
+
+    // 1. Cleanly exit any current vehicles & remove old hired allies
+    for (const key of ['lucia', 'jason']) {
+      const c = sim.protagonists[key];
+      if (c.vehicle) {
+        c.vehicle.driverType = null;
+        c.vehicle = null;
+      }
+      c.isPassenger = false;
+      c.rig.root.visible = true;
+      c.rig.root.quaternion.identity();
+    }
+    for (const n of sim.npcs) {
+      if (n.role === 'ally' && !n.dead) {
+        n.dead = true;
+        n.deadTimer = 0.02;
+      }
+    }
+
+    // 2. Restore Cash, Weapons, Ammo & Wanted Level
+    sim.cash = typeof snap.cash === 'number' ? snap.cash : 2500;
+    sim.ownedWeapons = new Set(['fist', ...(Array.isArray(snap.ownedWeapons) ? snap.ownedWeapons : ['pistol', 'smg'])]);
+    sim.ammo.fist = Infinity;
+    if (snap.ammo && typeof snap.ammo === 'object') {
+      for (const k of Object.keys(snap.ammo)) {
+        if (k !== 'fist' && typeof snap.ammo[k] === 'number') {
+          sim.ammo[k] = snap.ammo[k];
+        }
+      }
+    }
+    sim.wantedLevel = typeof snap.wantedLevel === 'number' ? snap.wantedLevel : 0;
+    sim.wantedTimer = sim.wantedLevel > 0 ? 20 : 0;
+    if (sim.wantedLevel === 0) sim.clearWanted();
+
+    // 3. Restore Both Protagonists (Coordinates, HP, Permanent Mountain MaxArmor, Stamina)
+    for (const key of ['lucia', 'jason']) {
+      const src = snap.protagonists && snap.protagonists[key];
+      const dst = sim.protagonists[key];
+      if (!src || !dst) continue;
+      dst.x = src.x;
+      dst.z = src.z;
+      dst.y = typeof src.y === 'number' ? src.y : world.getGroundHeight(src.x, src.z);
+      dst.vy = 0;
+      dst.speed = 0;
+      dst.rot = src.rot || 0;
+      dst.maxHp = src.maxHp || dst.cfg.maxHp;
+      dst.hp = Math.max(15, Math.min(dst.maxHp, src.hp || dst.maxHp));
+      dst.maxArmor = src.maxArmor || dst.cfg.maxArmor;
+      dst.armor = Math.max(0, Math.min(dst.maxArmor, src.armor ?? 50));
+      dst.stamina = Math.max(20, Math.min(100, src.stamina ?? 100));
+      dst.rig.root.position.set(dst.x, dst.y, dst.z);
+      dst.rig.root.rotation.set(0, dst.rot, 0);
+    }
+
+    sim.activeId = snap.activeId === 'jason' ? 'jason' : 'lucia';
+    sim.partnerFollow = Boolean(snap.partnerFollow);
+    if (typeof snap.camYaw === 'number') sim.camYaw = snap.camYaw;
+    if (typeof snap.camPitch === 'number') sim.camPitch = snap.camPitch;
+
+    const wIdx = typeof snap.weaponIdx === 'number' ? snap.weaponIdx : 1;
+    sim.weaponIdx = Math.max(0, Math.min(WEAPONS.length - 1, wIdx));
+    const activeWep = WEAPONS[sim.weaponIdx] || WEAPONS[1];
+    sim.player.rig.setWeapon(activeWep.id);
+
+    // 4. Restore Active Vehicle (including paint color, Nitro upgrade, and helicopter altitude!)
+    if (snap.activeVehicle && snap.activeVehicle.specId) {
+      const av = snap.activeVehicle;
+      const spawned = sim.spawnVehicle(av.specId, av.x, av.z, av.rot || 0, av.colorHex);
+      if (typeof av.y === 'number') {
+        spawned.y = av.y;
+        spawned.mesh.position.y = av.y;
+      }
+      if (typeof av.hp === 'number') spawned.hp = Math.max(80, av.hp);
+      spawned.hasNitro = Boolean(av.hasNitro);
+      spawned.driverType = 'player';
+
+      const p = sim.player;
+      p.vehicle = spawned;
+      p.x = spawned.x;
+      p.y = spawned.y;
+      p.z = spawned.z;
+      p.rig.root.visible = Boolean(spawned.spec.convertible || spawned.spec.category === 'boat');
+
+      if (sim.partnerFollow) {
+        const part = sim.partner;
+        part.vehicle = spawned;
+        part.isPassenger = true;
+        part.rig.root.visible = false;
+      }
+    }
+
+    // 5. Re-spawn hired VIP Bodyguards
+    const alliesToSpawn = Math.min(3, Math.max(0, snap.allyCount || 0));
+    for (let i = 0; i < alliesToSpawn; i++) {
+      sim.hireBodyguard();
+    }
+
+    // 6. Snap Camera Smooth Targets Immediately (no 3km camera fly-in lag!)
+    const curP = sim.player;
+    sim.smoothLookAt.set(curP.x, curP.y + 1.5, curP.z);
+    sim.smoothCamPos.set(
+      curP.x + Math.sin(sim.camYaw) * 7.5,
+      curP.y + 3.5,
+      curP.z + Math.cos(sim.camYaw) * 7.5
+    );
+
+    // 7. Restore Time-of-Day, Custom 3D Waypoint & Exact Campaign Mission + Stage!
+    if (typeof snap.timeHours === 'number') {
+      world.timeHours = snap.timeHours;
+      world.updateTimeOfDay(0);
+    }
+
+    ui.customWaypoint = snap.customWaypoint ? { x: snap.customWaypoint.x, z: snap.customWaypoint.z } : null;
+    ui.updateWaypoint3DMesh();
+    ui.restoreMissionProgress(
+      typeof snap.missionIndex === 'number' ? snap.missionIndex : 0,
+      typeof snap.stageIndex === 'number' ? snap.stageIndex : 0,
+      Boolean(snap.missionCompletedAll)
+    );
+  }
+
+  update(dt) {
+    if (!this.game.started) return;
+
+    this.autoSaveAccum += dt;
+    if (this.autoSaveAccum >= this.autoSaveInterval) {
+      this.autoSaveAccum = 0;
+      this.saveToSlot('auto', '每 5 分钟定时自动存档', false);
+    }
+
+    if (this.isModalOpen() && this.elAutoCountdown) {
+      const rem = Math.max(0, Math.ceil(this.autoSaveInterval - this.autoSaveAccum));
+      const mm = String(Math.floor(rem / 60)).padStart(2, '0');
+      const ss = String(rem % 60).padStart(2, '0');
+      this.elAutoCountdown.textContent = `下次自动存档倒计时：${mm}:${ss}（每 5 分钟自动落盘）`;
+    }
+  }
+
+  renderSaveSlotsUI() {
+    if (!this.elSaveSlotsGrid) return;
+    if (this.elDeviceBadge) {
+      this.elDeviceBadge.textContent = `本机专属档案号：${this.deviceId}`;
+    }
+    if (this.elAutoCountdown) {
+      const rem = Math.max(0, Math.ceil(this.autoSaveInterval - this.autoSaveAccum));
+      const mm = String(Math.floor(rem / 60)).padStart(2, '0');
+      const ss = String(rem % 60).padStart(2, '0');
+      this.elAutoCountdown.textContent = this.game.started
+        ? `下次自动存档倒计时：${mm}:${ss}（每 5 分钟自动落盘）`
+        : '进入游戏后每 5 分钟自动保存一次（退出浏览器/关机重启均永久保留）';
+    }
+
+    this.elSaveSlotsGrid.innerHTML = '';
+
+    for (const def of SLOT_DEFS) {
+      const data = this.slots[def.id];
+      const card = document.createElement('div');
+      card.className = 'shop-item save-slot-card' + (data ? ' has-save' : '');
+
+      const infoDiv = document.createElement('div');
+      if (data) {
+        const protoLabel = data.activeId === 'jason' ? 'Jason 杰森' : 'Lucia 露西亚';
+        const vehLabel = data.activeVehicle ? `驾驶 ${data.activeVehicle.name}` : '徒步漫游';
+        const pInfo = data.protagonists && data.protagonists[data.activeId || 'lucia'];
+        const vitals = pInfo ? `HP ${pInfo.hp} · 护甲 ${pInfo.armor}/${pInfo.maxArmor}` : '';
+
+        infoDiv.innerHTML =
+          `<h4>${def.title}</h4>` +
+          `<p style="color:#00f0ff;font-weight:700;margin:4px 0;">🕒 ${formatTimestamp(data.savedAt)}</p>` +
+          `<p><strong>进度：</strong>${data.missionTitle || '第 1 章'}（第 ${(data.missionIndex || 0) + 1}/13 章）</p>` +
+          `<p><strong>资产与状态：</strong><span style="color:#2ee675;font-weight:800;">$${(data.cash || 0).toLocaleString()}</span> · ${protoLabel} · ${vehLabel}</p>` +
+          `<p><strong>位置：</strong>${data.district || '雷奥尼达'} · ${vitals}</p>`;
+      } else {
+        infoDiv.innerHTML =
+          `<h4>${def.title}</h4>` +
+          `<p style="color:rgba(255,255,255,0.48);margin-top:8px;">[ 空存档槽 · 暂无记录 ]</p>` +
+          `<p style="color:rgba(255,255,255,0.42);">${def.isAuto ? '游玩满 5 分钟、完成章节或关闭页面时将自动写入此槽位。' : '点击下方「保存在此槽位」可随时手动记录当前进度。'}</p>`;
+      }
+
+      const btnRow = document.createElement('div');
+      btnRow.style.display = 'flex';
+      btnRow.style.gap = '8px';
+      btnRow.style.flexWrap = 'wrap';
+      btnRow.style.marginTop = '8px';
+
+      if (this.game.started) {
+        const saveBtn = document.createElement('button');
+        saveBtn.className = 'buy-btn';
+        saveBtn.style.flex = '1';
+        saveBtn.textContent = data ? (def.isAuto ? '⚡ 立即刷新自动档' : '💾 覆盖保存') : '💾 保存在此槽位';
+        saveBtn.addEventListener('click', () => {
+          this.saveToSlot(def.id, def.isAuto ? '手动刷新自动存档' : '手动存档', false);
+        });
+        btnRow.appendChild(saveBtn);
+      }
+
+      if (data) {
+        const loadBtn = document.createElement('button');
+        loadBtn.className = 'buy-btn';
+        loadBtn.style.flex = '1';
+        loadBtn.style.background = 'linear-gradient(135deg, #00d8ff, #38bdf8)';
+        loadBtn.textContent = '📂 读取存档';
+        loadBtn.addEventListener('click', () => {
+          this.loadFromSlot(def.id);
+        });
+        btnRow.appendChild(loadBtn);
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'close-btn';
+        delBtn.textContent = '🗑️';
+        delBtn.title = '删除此存档';
+        delBtn.addEventListener('click', () => {
+          this.deleteSlot(def.id);
+        });
+        btnRow.appendChild(delBtn);
+      }
+
+      card.appendChild(infoDiv);
+      card.appendChild(btnRow);
+      this.elSaveSlotsGrid.appendChild(card);
+    }
+  }
+
+  exportSavesJSON() {
+    try {
+      const payload = {
+        exportedAt: Date.now(),
+        deviceId: this.deviceId,
+        slots: this.slots
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `GTA6_ViceVI_Save_${this.deviceId}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (this.game.ui) {
+        this.game.ui.showSubtitle('📤 已将本机存档导出为 .json 备份文件！', 3.0);
+      }
+    } catch (_) {}
+  }
+
+  handleImportFile(e) {
+    const file = e.target && e.target.files && e.target.files[0];
+    if (!file || typeof FileReader === 'undefined') return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (parsed && parsed.slots && typeof parsed.slots === 'object') {
+          for (const def of SLOT_DEFS) {
+            if (parsed.slots[def.id] && parsed.slots[def.id].savedAt) {
+              this.slots[def.id] = parsed.slots[def.id];
+            }
+          }
+          this.writeToLocalStorage();
+          this.writeAllToIndexedDB();
+          this.refreshTitleContinueUI();
+          this.renderSaveSlotsUI();
+          if (this.game.ui) {
+            this.game.audio.playCashSound();
+            this.game.ui.showBanner('BACKUP IMPORTED', '存档备份文件导入成功！点击「读取存档」即可恢复！', '#2ee675', 2.8);
+          }
+        }
+      } catch (_) {
+        if (this.game.ui) this.game.ui.showSubtitle('存档文件格式无效，导入失败！', 3.0);
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+}
+
+return { DeviceSaveSystem: DeviceSaveSystem };
+})();
+
+
 // === MODULE: src/main.js ===
 __MODULES['src/main.js'] = (function() {
 const THREE = __MODULES['three'];
@@ -12556,6 +13421,7 @@ const { LeonidaWorld } = __MODULES['src/world.js'];
 const { GameplaySimulation } = __MODULES['src/gameplay.js'];
 const { MissionsAndUI } = __MODULES['src/missions_ui.js'];
 const { InputAndSettingsManager } = __MODULES['src/touch_settings.js'];
+const { DeviceSaveSystem } = __MODULES['src/save_system.js'];
 
 class ViceVIGame {
   constructor() {
@@ -12642,6 +13508,10 @@ class ViceVIGame {
     this._mouseTimer = null;
 
     this.ctrl = new InputAndSettingsManager(this);
+    this.saves = new DeviceSaveSystem(this);
+    this.ui.onMissionPassed = (m) => {
+      if (this.saves) this.saves.saveToSlot('auto', `通关 ${m.title}`, true);
+    };
 
     this.setupStartupBrief();
     this.bindEvents();
@@ -12703,9 +13573,23 @@ class ViceVIGame {
     this.input.firing = false;
   }
 
+  startFromTitle(createInitialAutoSave = true) {
+    if (this.briefOpen) this.closePostIntroBrief(false);
+    this.started = true;
+    const titleScreen = document.getElementById('title-screen');
+    if (titleScreen) titleScreen.classList.add('hidden');
+    this.audio.init();
+    if (this.ctrl) this.ctrl.applyModeVisibility();
+    if (!this.ctrl || this.ctrl.config.mode === 'km') {
+      this.requestLockSafe();
+    }
+    if (createInitialAutoSave && this.saves && !this.saves.getLatestSaveEntry()) {
+      this.saves.saveToSlot('auto', '初入雷奥尼达初始存档', true);
+    }
+  }
+
   bindEvents() {
     const startBtn = document.getElementById('start-game-btn');
-    const titleScreen = document.getElementById('title-screen');
     const interactPrompt = document.getElementById('interact-prompt');
 
     if (interactPrompt) {
@@ -12720,14 +13604,7 @@ class ViceVIGame {
     }
 
     startBtn.addEventListener('click', () => {
-      if (this.briefOpen) this.closePostIntroBrief(false);
-      this.started = true;
-      titleScreen.classList.add('hidden');
-      this.audio.init();
-      if (this.ctrl) this.ctrl.applyModeVisibility();
-      if (!this.ctrl || this.ctrl.config.mode === 'km') {
-        this.requestLockSafe();
-      }
+      this.startFromTitle(true);
     });
 
     this.canvas.addEventListener('mousedown', (e) => {
@@ -12837,6 +13714,11 @@ class ViceVIGame {
         return;
       }
 
+      if (e.code === 'Escape' && this.saves && this.saves.isModalOpen()) {
+        this.saves.toggleSaveModal();
+        return;
+      }
+
       if (e.code === 'Escape' && this.ctrl) {
         if (this.ctrl.editingLayout) {
           this.ctrl.exitLayoutEditor(true);
@@ -12852,7 +13734,19 @@ class ViceVIGame {
         }
       }
 
+      if (e.code === 'KeyP' && this.saves && (!this.ctrl || !this.ctrl.editingLayout)) {
+        this.saves.toggleSaveModal();
+        return;
+      }
+
+      if ((e.code === 'KeyK' || e.code === 'F5') && this.saves && this.started) {
+        e.preventDefault();
+        this.saves.quickManualSave();
+        return;
+      }
+
       if (e.code === 'KeyO' && this.ctrl && !this.ctrl.editingLayout) {
+        if (this.saves && this.saves.isModalOpen()) this.saves.elSaveModal.classList.remove('open');
         const isOpen = this.ctrl.elSettingsModal.classList.toggle('open');
         if (isOpen) {
           this.resetGameplayKeys();
@@ -12867,7 +13761,14 @@ class ViceVIGame {
       if (this.ctrl && this.ctrl.isBlockingGameplay()) return;
 
       if (!this.started) {
-        if (e.code === 'Enter' || e.code === 'Space') startBtn.click();
+        if (e.code === 'Enter' || e.code === 'Space') {
+          const latest = this.saves && this.saves.getLatestSaveEntry();
+          if (latest) {
+            this.saves.loadFromSlot(latest.slotId);
+          } else {
+            startBtn.click();
+          }
+        }
         return;
       }
       this.audio.init();
@@ -13044,6 +13945,7 @@ class ViceVIGame {
     this.world.updateTimeOfDay(dt);
 
     if (this.ctrl) this.ctrl.updateContextualHUD();
+    if (this.saves) this.saves.update(dt);
 
     if (!this.started) {
       const ang = elapsed * 0.14;
