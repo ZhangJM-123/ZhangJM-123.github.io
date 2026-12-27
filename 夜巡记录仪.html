@@ -1,0 +1,3858 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>夜巡记录仪 · NIGHTWATCH CAM</title>
+<style>
+  :root{
+    --topa:.55;
+    --sl:env(safe-area-inset-left,0px);
+    --sr:env(safe-area-inset-right,0px);
+    --st:env(safe-area-inset-top,0px);
+    --sb:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#dfe6e0;font-family:"SF Mono","Menlo","Consolas","PingFang SC","Microsoft YaHei",monospace;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+  #stage{position:fixed;inset:0}
+  #stage canvas{display:block;width:100%;height:100%}
+  #hud{position:fixed;inset:0;pointer-events:none;display:none;text-shadow:0 0 4px #000,0 0 2px #000;z-index:3}
+  .corner{position:absolute;width:42px;height:42px;border:2px solid rgba(255,255,255,.52)}
+  .c1{left:calc(22px + var(--sl));top:calc(22px + var(--st));border-right:0;border-bottom:0}
+  .c2{right:calc(22px + var(--sr));top:calc(22px + var(--st));border-left:0;border-bottom:0}
+  .c3{left:calc(22px + var(--sl));bottom:calc(22px + var(--sb));border-right:0;border-top:0}
+  .c4{right:calc(22px + var(--sr));bottom:calc(22px + var(--sb));border-left:0;border-top:0}
+  #rec{position:absolute;right:calc(74px + var(--sr));top:calc(34px + var(--st));text-align:right;font-size:17px;letter-spacing:1px;line-height:1.45}
+  #rec .dot{color:#ff2a2a;margin-right:6px}
+  #rec small{font-size:12px;opacity:.8;display:block}
+  #wave{position:absolute;left:calc(74px + var(--sl));top:calc(34px + var(--st));font-size:15px;line-height:1.55;letter-spacing:1px}
+  #wave b{font-size:20px}
+  #hp{position:absolute;left:calc(74px + var(--sl));bottom:calc(52px + var(--sb));width:240px}
+  #hp .lbl{font-size:12px;letter-spacing:2px;opacity:.85}
+  #hp .num{font-size:32px;font-weight:700;line-height:1}
+  #hp .bar{height:7px;background:rgba(255,255,255,.18);margin-top:6px}
+  #hp .bar i{display:block;height:100%;width:100%;background:#d8e6d0}
+  #ammo{position:absolute;right:calc(74px + var(--sr));bottom:calc(52px + var(--sb));text-align:right}
+  #ammo .num{font-size:42px;font-weight:700;line-height:1}
+  #ammo .num span{font-size:20px;opacity:.7}
+  #ammo .lbl{font-size:12px;letter-spacing:2px;opacity:.85;margin-top:4px}
+  /* 触控模式下将血量与弹药上移至四角上方，避开底部虚拟摇杆与射击按钮 */
+  body.touchmode #hp{bottom:auto;top:calc(90px + var(--st));width:185px}
+  body.touchmode #hp .num{font-size:24px}
+  body.touchmode #ammo{bottom:auto;top:calc(88px + var(--st))}
+  body.touchmode #ammo .num{font-size:28px}
+  body.touchmode #ammo .num span{font-size:15px}
+  body.touchmode #ammo .lbl{font-size:11px}
+  body.touchmode #feed{top:calc(154px + var(--st))}
+
+  #cross{position:absolute;left:50%;top:50%;width:0;height:0}
+  #cross i{position:absolute;background:rgba(255,255,255,.85);box-shadow:0 0 2px #000}
+  #cross .l{left:-14px;top:-1px;width:8px;height:2px}#cross .r{left:6px;top:-1px;width:8px;height:2px}
+  #cross .t{left:-1px;top:-14px;width:2px;height:8px}#cross .b{left:-1px;top:6px;width:2px;height:8px}
+  #cross .dotc{left:-1px;top:-1px;width:2px;height:2px}
+  #hit{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;opacity:0;transition:opacity .25s}
+  #hit:before,#hit:after{content:"";position:absolute;left:14px;top:-4px;width:2px;height:38px;background:#fff;transform:rotate(45deg)}
+  #hit:after{transform:rotate(-45deg)}
+  #hit.head:before,#hit.head:after{background:#ff4444}
+  #hit.on{opacity:1;transition:none}
+  #feed{position:absolute;right:calc(74px + var(--sr));top:calc(124px + var(--st));text-align:right;font-size:13px;line-height:1.65}
+  #feed div{animation:fade 4s forwards}
+  @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
+  #msg{position:absolute;left:0;right:0;top:21%;text-align:center;font-size:28px;letter-spacing:6px;opacity:0;transition:opacity .4s}
+  #msg.on{opacity:1}
+  #msg small{display:block;font-size:14px;letter-spacing:3px;opacity:.8;margin-top:8px}
+  #dir{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0;transition:opacity .6s}
+  #dir.on{opacity:1;transition:none}
+  #dir i{position:absolute;left:-26px;top:-170px;width:52px;height:20px;background:radial-gradient(ellipse at 50% 100%,rgba(255,30,30,.95),rgba(255,30,30,0) 70%)}
+  #flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 40%,rgba(160,0,0,.55) 100%);opacity:0;z-index:2}
+  #lowhp{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 160px 40px rgba(150,0,0,.7);opacity:0;z-index:2}
+
+  /* 全屏界面通用 */
+  .screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(3,5,6,.86);text-align:center;z-index:10;padding:calc(20px + var(--st)) calc(24px + var(--sr)) calc(20px + var(--sb)) calc(24px + var(--sl));overflow-y:auto;touch-action:pan-y}
+  .screen.show{display:flex}
+  .screen h1{font-size:48px;letter-spacing:10px;font-weight:700;margin-bottom:6px}
+  .screen h2{font-size:14px;letter-spacing:7px;font-weight:400;opacity:.7;margin-bottom:26px}
+  .btn-row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+  .screen button,.ebtn{pointer-events:auto;cursor:pointer;background:rgba(12,18,16,.65);color:#e8f0e8;border:2px solid #d8e4d8;padding:12px 34px;font-size:17px;letter-spacing:4px;font-family:inherit;transition:.18s}
+  .screen button:hover:not(:disabled),.ebtn:hover:not(:disabled){background:#e8f0e8;color:#000}
+  .screen button:disabled{opacity:.45;cursor:wait}
+  .screen button.pri{border-color:#9fd4a0;color:#d6f5d6;background:rgba(32,64,38,.42)}
+  .screen button.pri:hover:not(:disabled){background:#9fd4a0;color:#041006}
+  .screen button.sm,.ebtn.sm{padding:8px 18px;font-size:13px;letter-spacing:2px;border-width:1.5px}
+  .screen button.act{background:#dfe8df;color:#050806;border-color:#dfe8df}
+  .keys{display:grid;grid-template-columns:repeat(4,auto);gap:6px 24px;font-size:13px;text-align:left;opacity:.9}
+  .keys b{color:#9fd4a0;font-weight:600}
+  .rec-t{color:#ff3b3b}
+  .stats{font-size:17px;line-height:1.95;letter-spacing:2px}
+  #saveInfo,#pauseSaveInfo{margin-top:10px;font-size:12px;color:#9fd4a0;letter-spacing:1px;min-height:16px}
+  #loadinfo{margin-top:12px;font-size:12px;opacity:.72;letter-spacing:1px;min-height:16px}
+  #credit{margin-top:18px;font-size:11px;opacity:.45;letter-spacing:.5px;line-height:1.55;max-width:760px}
+
+  /* 1. 首次点击开机屏 */
+  #power{background:#020304;cursor:pointer}
+  #power .picon{width:88px;height:88px;border-radius:50%;border:2.5px solid rgba(180,220,190,.7);display:flex;align-items:center;justify-content:center;font-size:40px;color:#b8e6be;box-shadow:0 0 28px rgba(130,210,150,.22);margin-bottom:22px;transition:.25s}
+  #power:hover .picon{transform:scale(1.06);border-color:#d8ffe0;box-shadow:0 0 38px rgba(150,240,170,.42)}
+  #power .ptxt{font-size:18px;letter-spacing:6px;opacity:.88}
+  #power small{margin-top:12px;font-size:12px;letter-spacing:3px;opacity:.45}
+
+  /* 2. 记录仪开机自检动画屏 */
+  #boot{background:#000;z-index:18;overflow:hidden}
+  #bootNoise{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+  #bootScan{position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(255,255,255,0) 0,rgba(255,255,255,0) 2px,rgba(0,0,0,.32) 3px);pointer-events:none}
+  #bootBox{position:relative;z-index:2;width:min(560px,90vw);text-align:left;padding:20px}
+  #bootLogo{text-align:center;opacity:0;transition:opacity .45s;margin-bottom:22px}
+  #bootLogo .t1{font-size:32px;letter-spacing:8px;font-weight:700;color:#e4efe6}
+  #bootLogo .t2{font-size:12px;letter-spacing:5px;opacity:.68;margin-top:6px}
+  #bootLog{font-family:inherit;font-size:13px;line-height:1.75;color:#a8dbb0;min-height:165px;white-space:pre-wrap;letter-spacing:1px}
+  #bootRec{text-align:center;font-size:20px;letter-spacing:6px;color:#ff3333;margin-top:14px;opacity:0;font-weight:700}
+  #bootSkip{position:fixed;right:calc(26px + var(--sr));bottom:calc(24px + var(--sb));z-index:4;display:none}
+
+  /* 3. 操作方式选择屏 */
+  .cards{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;margin:10px 0 18px}
+  .card{position:relative;width:255px;padding:26px 20px;border:2px solid rgba(215,230,218,.45);background:rgba(12,18,16,.72);cursor:pointer;pointer-events:auto;transition:.2s;text-align:center}
+  .card:hover{border-color:#a8e0aa;background:rgba(28,46,34,.65);transform:translateY(-3px)}
+  .card .ico{font-size:38px;margin-bottom:12px}
+  .card .ct{font-size:20px;letter-spacing:4px;font-weight:700;margin-bottom:8px}
+  .card .cd{font-size:12px;opacity:.75;line-height:1.65;letter-spacing:1px}
+  .card .badge{position:absolute;right:10px;top:10px;background:#9fd4a0;color:#061208;font-size:11px;font-weight:700;padding:2px 8px;letter-spacing:1px;display:none}
+  .card.rec .badge{display:block}
+
+  /* 4. 设置面板 */
+  .set-panel{width:min(650px,94vw);max-height:82vh;overflow-y:auto;background:rgba(8,12,13,.92);border:1.5px solid rgba(200,220,205,.32);padding:22px 26px;text-align:left;touch-action:pan-y}
+  .set-panel h3{font-size:22px;letter-spacing:6px;text-align:center;margin-bottom:16px}
+  .srow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px}
+  .srow label{flex:1;letter-spacing:1px}
+  .srow .sctrl{display:flex;align-items:center;gap:10px}
+  .srow input[type=range]{width:170px;accent-color:#9fd4a0;cursor:pointer;touch-action:pan-x}
+  .srow input[type=checkbox]{width:18px;height:18px;accent-color:#9fd4a0;cursor:pointer}
+  .srow .val{width:46px;text-align:right;color:#9fd4a0;font-variant-numeric:tabular-nums}
+  .set-meta{margin-top:14px;font-size:11px;opacity:.62;line-height:1.6;text-align:center;letter-spacing:1px}
+
+  /* 5. 触控控制层 */
+  #touch{position:fixed;inset:0;z-index:5;display:none;pointer-events:none;touch-action:none}
+  #lookZone{position:absolute;left:36%;right:0;top:0;bottom:0;pointer-events:auto;touch-action:none}
+  .tctl{position:absolute;transform:translate(-50%,-50%);border-radius:50%;pointer-events:auto;touch-action:none;opacity:var(--topa);display:flex;align-items:center;justify-content:center;text-align:center;color:#eef6ee;font-size:13px;font-weight:600;letter-spacing:1px;background:radial-gradient(circle,rgba(25,34,30,.72),rgba(10,14,13,.88));border:2px solid rgba(225,240,228,.62);box-shadow:0 2px 10px rgba(0,0,0,.45);user-select:none}
+  .tctl.on{background:radial-gradient(circle,rgba(95,165,105,.82),rgba(32,68,40,.92));border-color:#c8ffd0;opacity:calc(min(1, var(--topa) + 0.25))}
+  #joy{background:radial-gradient(circle,rgba(255,255,255,.06),rgba(10,15,14,.55));border:2px solid rgba(220,235,225,.42)}
+  #joyKnob{width:42%;height:42%;border-radius:50%;background:rgba(225,240,228,.72);box-shadow:0 0 10px rgba(0,0,0,.5);pointer-events:none}
+  .tbtn[data-id="fire"]{border-color:rgba(255,150,130,.8);background:radial-gradient(circle,rgba(90,28,24,.78),rgba(28,10,10,.9))}
+  .tbtn[data-id="fire"].on{background:radial-gradient(circle,rgba(210,60,45,.88),rgba(95,20,16,.95))}
+
+  /* 6. 触控键位自定义编辑器 */
+  #layoutEditor{position:fixed;inset:0;display:none;z-index:14;background:rgba(4,8,10,.76);background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:40px 40px;pointer-events:auto;touch-action:none}
+  #layoutEditor.show{display:block}
+  #leBar{position:fixed;top:calc(12px + var(--st));left:50%;transform:translateX(-50%);z-index:17;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;background:rgba(10,16,15,.94);border:1.5px solid rgba(180,220,190,.5);padding:8px 16px;font-size:13px;max-width:94vw}
+  #leBar input[type=range]{width:120px;accent-color:#9fd4a0;touch-action:pan-x}
+  body.editing-layout #touch{display:block!important;z-index:16}
+  body.editing-layout #lookZone{display:none}
+  body.editing-layout .tctl{opacity:.92!important;border-style:dashed}
+  body.editing-layout .tctl.sel{border:2.5px solid #9fd4a0;box-shadow:0 0 18px rgba(159,212,160,.65)}
+
+  /* 7. 竖屏横置提示与顶部 Toast */
+  #rotate{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(3,5,7,.95);z-index:25;text-align:center;padding:24px}
+  #rotate.show{display:flex}
+  #rotate .rico{font-size:52px;margin-bottom:16px}
+  #toast{position:fixed;top:calc(18px + var(--st));left:50%;transform:translateX(-50%);background:rgba(12,20,16,.9);border:1px solid rgba(159,212,160,.6);color:#d8f2da;padding:7px 20px;font-size:13px;letter-spacing:2px;z-index:30;opacity:0;pointer-events:none;transition:opacity .28s;white-space:nowrap}
+  #toast.on{opacity:1}
+  #loaderr{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000;color:#ff7a7a;font-size:20px;z-index:99;text-align:center;line-height:1.8;padding:20px}
+
+  /* 手机横屏紧凑高度适配 */
+  @media (max-height:520px){
+    .corner{width:28px;height:28px}
+    #rec{font-size:13px;top:calc(16px + var(--st));right:calc(46px + var(--sr))}
+    #rec small{font-size:10px}
+    #wave{font-size:12px;top:calc(16px + var(--st));left:calc(46px + var(--sl))}
+    #wave b{font-size:15px}
+    body.touchmode #hp{top:calc(58px + var(--st));left:calc(46px + var(--sl));width:140px}
+    body.touchmode #hp .num{font-size:19px}
+    body.touchmode #ammo{top:calc(56px + var(--st));right:calc(46px + var(--sr))}
+    body.touchmode #ammo .num{font-size:21px}
+    .screen{justify-content:flex-start;padding-top:calc(16px + var(--st))}
+    .screen h1{font-size:30px;letter-spacing:6px}
+    .screen h2{font-size:11px;margin-bottom:12px}
+    .screen button{padding:9px 22px;font-size:14px}
+    .keys{font-size:11px;gap:4px 14px}
+    .card{width:210px;padding:14px}
+    .card .ico{font-size:26px;margin-bottom:6px}
+    .set-panel{max-height:88vh;padding:14px 18px}
+    .srow{padding:6px 0;font-size:12px}
+    .srow input[type=range]{width:130px}
+  }
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="flash"></div><div id="lowhp"></div>
+<div id="hud">
+  <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
+  <div id="rec"><span class="dot" id="dot">●</span>REC <span id="clock"></span>
+    <small>NWC-07 · BATT <span id="batt">100</span>% · <span id="mtime">00:00:00</span></small></div>
+  <div id="wave">第 <b id="waveN">1</b> 波<br>剩余目标 <b id="left">0</b></div>
+  <div id="hp"><div class="lbl">生命 HEALTH</div><div class="num" id="hpnum">100</div><div class="bar"><i id="hpbar"></i></div></div>
+  <div id="ammo"><div class="num"><b id="mag">30</b> <span>/ <span id="res">120</span></span></div><div class="lbl">NW-9 突击步枪 · 全自动 · 手电 <span id="fl">开</span></div></div>
+  <div id="cross"><i class="l"></i><i class="r"></i><i class="t"></i><i class="b"></i><i class="dotc"></i></div>
+  <div id="hit"></div>
+  <div id="dir"><i></i></div>
+  <div id="feed"></div>
+  <div id="msg"></div>
+</div>
+
+<!-- 触控操作层 -->
+<div id="touch">
+  <div id="lookZone"></div>
+  <div id="joy" class="tctl" data-id="joy" data-label="移动摇杆"><div id="joyKnob"></div></div>
+  <div class="tbtn tctl" data-id="fire" data-label="开火">开火</div>
+  <div class="tbtn tctl" data-id="aim" data-label="瞄准">瞄准</div>
+  <div class="tbtn tctl" data-id="reload" data-label="换弹">换弹</div>
+  <div class="tbtn tctl" data-id="jump" data-label="跳跃">跳</div>
+  <div class="tbtn tctl" data-id="crouch" data-label="蹲下">蹲</div>
+  <div class="tbtn tctl" data-id="sprint" data-label="冲刺">冲刺</div>
+  <div class="tbtn tctl" data-id="leanL" data-label="左探身">◀探身</div>
+  <div class="tbtn tctl" data-id="leanR" data-label="右探身">探身▶</div>
+  <div class="tbtn tctl" data-id="flash" data-label="手电筒">手电</div>
+  <div class="tbtn tctl" data-id="pause" data-label="暂停">❚❚</div>
+</div>
+
+<!-- 键位自定义编辑器 -->
+<div id="layoutEditor">
+  <div id="leBar">
+    <span>选中：<b id="leName">开火</b></span>
+    <span>大小 <input type="range" id="leSize" min="0.6" max="1.8" step="0.05" value="1"> <b id="leSizeVal">1.00x</b></span>
+    <button class="ebtn sm" id="leReset">恢复默认</button>
+    <button class="ebtn sm" id="leCancel">取消</button>
+    <button class="ebtn sm" id="leSave" style="border-color:#9fd4a0;color:#c8f7ca">保存布局</button>
+  </div>
+</div>
+
+<!-- 首次启动电源屏 -->
+<div id="power" class="screen">
+  <div class="picon">⏻</div>
+  <div class="ptxt">轻触或点击开启记录仪</div>
+  <small>NWC-07 TACTICAL BODY CAMERA</small>
+</div>
+
+<!-- 开机自检动画屏 -->
+<div id="boot" class="screen">
+  <canvas id="bootNoise" width="320" height="180"></canvas>
+  <div id="bootScan"></div>
+  <div id="bootBox">
+    <div id="bootLogo">
+      <div class="t1">NIGHTWATCH CAM</div>
+      <div class="t2">NWC-07 LAW ENFORCEMENT RECORDER</div>
+    </div>
+    <pre id="bootLog"></pre>
+    <div id="bootRec">● REC</div>
+  </div>
+  <button class="ebtn sm" id="bootSkip">跳过 ▸</button>
+</div>
+
+<!-- 首次选择操作方式 -->
+<div id="ctrlpick" class="screen">
+  <h1>选择操作方式</h1>
+  <h2>SELECT CONTROL MODE</h2>
+  <div class="cards">
+    <div class="card" id="pickKbm">
+      <span class="badge">推荐</span>
+      <div class="ico">🖱️ ⌨️</div>
+      <div class="ct">键鼠操作</div>
+      <div class="cd">适合电脑桌面浏览器<br>WASD 移动 · 鼠标瞄准射击<br>支持 F9 快捷手动存档</div>
+    </div>
+    <div class="card" id="pickTouch">
+      <span class="badge">推荐</span>
+      <div class="ico">👆 📱</div>
+      <div class="ct">触控操作</div>
+      <div class="cd">适合手机与平板横屏游玩<br>左摇杆移动 · 右屏滑动瞄准<br>支持自由拖动与缩放键位</div>
+    </div>
+  </div>
+  <div style="font-size:12px;opacity:.6;letter-spacing:2px">稍后可随时在「设置」中切换操作方式、调节灵敏度与自定义键位</div>
+</div>
+
+<!-- 主菜单 -->
+<div id="menu" class="screen">
+  <h1>夜巡记录仪</h1>
+  <h2>NIGHTWATCH CAM · 执法记录仪视角战术射击</h2>
+  <div class="keys" id="keysKbm">
+    <span><b>W A S D</b> 移动</span><span><b>Shift</b> 冲刺</span><span><b>C</b> 蹲下</span><span><b>空格</b> 跳跃</span>
+    <span><b>鼠标左键</b> 射击</span><span><b>鼠标右键</b> 瞄准</span><span><b>R</b> 换弹</span><span><b>F</b> 手电筒</span>
+    <span><b>Q / E</b> 左右探身</span><span><b>F9</b> 手动保存</span><span><b>Esc / P</b> 暂停</span><span></span>
+  </div>
+  <div class="keys" id="keysTouch" style="display:none;grid-template-columns:repeat(2,auto)">
+    <span><b>左侧虚拟摇杆</b> 移动（推到底保持自动冲刺）</span>
+    <span><b>右半屏滑动</b> 转动视角瞄准</span>
+    <span><b>按住开火键拖动</b> 边开火边微调压枪瞄准</span>
+    <span><b>设置 → 自定义键位</b> 自由调整按钮位置与大小</span>
+  </div>
+  <div class="btn-row">
+    <button id="continueBtn" class="pri" style="display:none" disabled>继续游戏</button>
+    <button id="startBtn" disabled>加载中…</button>
+    <button id="menuSettingsBtn">设置</button>
+  </div>
+  <div id="saveInfo"></div>
+  <div id="loadinfo">正在加载人物模型…</div>
+  <div style="margin-top:10px;font-size:12px;opacity:.55;letter-spacing:1px">废弃仓储中心 · 清除所有武装目标 · 每 5 分钟自动保存本地存档</div>
+  <div id="credit">本作为原创作品，与任何商业游戏无关 · 头部三维扫描：Lee Perry-Smith / Infinite-Realities（CC BY 3.0）· 人物骨骼与动画：Mixamo（three.js 示例）</div>
+</div>
+
+<!-- 暂停菜单 -->
+<div id="pause" class="screen">
+  <h1>已暂停</h1><h2>RECORDING PAUSED</h2>
+  <div class="btn-row">
+    <button id="resumeBtn" class="pri">继续</button>
+    <button id="saveBtn">保存游戏</button>
+    <button id="pauseSettingsBtn">设置</button>
+    <button id="quitBtn">保存并返回主菜单</button>
+  </div>
+  <div id="pauseSaveInfo"></div>
+</div>
+
+<!-- 阵亡结算屏 -->
+<div id="dead" class="screen">
+  <h1 class="rec-t">记录中断</h1><h2>SIGNAL LOST</h2>
+  <div class="stats" id="stats"></div>
+  <div class="btn-row">
+    <button id="loadSaveBtn" class="pri" style="display:none">读取存档</button>
+    <button id="restartBtn">重新开始</button>
+  </div>
+</div>
+
+<!-- 设置界面 -->
+<div id="settings" class="screen">
+  <div class="set-panel">
+    <h3>系统设置 · SETTINGS</h3>
+    <div class="srow">
+      <label>操作方式</label>
+      <div class="sctrl">
+        <button class="sm" id="setCtrlKbm">键鼠</button>
+        <button class="sm" id="setCtrlTouch">触控</button>
+      </div>
+    </div>
+    <div class="srow">
+      <label>鼠标视角灵敏度</label>
+      <div class="sctrl"><input type="range" id="sMouseSens" min="0.2" max="3.0" step="0.05"><span class="val" id="vMouseSens">1.00</span></div>
+    </div>
+    <div class="srow">
+      <label>鼠标开镜灵敏度倍率</label>
+      <div class="sctrl"><input type="range" id="sMouseAds" min="0.2" max="1.5" step="0.05"><span class="val" id="vMouseAds">0.55</span></div>
+    </div>
+    <div class="srow">
+      <label>触控视角灵敏度</label>
+      <div class="sctrl"><input type="range" id="sTouchSens" min="0.2" max="3.0" step="0.05"><span class="val" id="vTouchSens">1.00</span></div>
+    </div>
+    <div class="srow">
+      <label>触控开镜灵敏度倍率</label>
+      <div class="sctrl"><input type="range" id="sTouchAds" min="0.2" max="1.5" step="0.05"><span class="val" id="vTouchAds">0.60</span></div>
+    </div>
+    <div class="srow">
+      <label>触控按钮透明度</label>
+      <div class="sctrl"><input type="range" id="sTouchOpa" min="0.2" max="1.0" step="0.05"><span class="val" id="vTouchOpa">0.55</span></div>
+    </div>
+    <div class="srow">
+      <label for="sInvertY">反转垂直视角（Y 轴）</label>
+      <div class="sctrl"><input type="checkbox" id="sInvertY"></div>
+    </div>
+    <div class="srow">
+      <label>渲染画质 <small style="opacity:.55;display:block">抗锯齿采样需刷新页面生效</small></label>
+      <div class="sctrl">
+        <button class="sm" id="qHigh">高</button>
+        <button class="sm" id="qMed">中</button>
+        <button class="sm" id="qLow">低</button>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:16px">
+      <button class="sm" id="editLayoutBtn">自定义触控键位</button>
+      <button class="sm" id="replayBootBtn">重新播放开机动画</button>
+      <button class="sm pri" id="settingsBack">返回</button>
+    </div>
+    <div class="set-meta" id="settingsMeta"></div>
+  </div>
+</div>
+
+<!-- 手机竖屏提示 -->
+<div id="rotate">
+  <div class="rico">📲 ↻</div>
+  <div style="font-size:20px;letter-spacing:4px;margin-bottom:8px">请将设备横屏游玩</div>
+  <div style="font-size:12px;opacity:.65;letter-spacing:2px">ROTATE DEVICE TO LANDSCAPE</div>
+</div>
+
+<div id="toast"></div>
+<div id="loaderr">无法加载 Three.js 引擎<br>首次打开需要联网（从 CDN 加载），请检查网络后刷新页面。</div>
+
+<script>
+  window.__errs=[];
+  addEventListener('error',function(e){ window.__errs.push(String(e.message||e)); });
+  addEventListener('unhandledrejection',function(e){ window.__errs.push(String(e.reason||e)); });
+  setTimeout(function(){ if(!window.__gameLoaded){ document.getElementById('loaderr').style.display='flex'; } }, 8000);
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+window.__gameLoaded = true;
+
+/* ============ 工具 ============ */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
+const rand = (a,b)=>a+Math.random()*(b-a);
+const lerp = (a,b,t)=>a+(b-a)*t;
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const HASH = {}; (location.hash||'').replace(/^#/,'').split('&').forEach(kv=>{ const p=kv.split('='); if(p[0]) HASH[p[0]]=p[1]===undefined?'1':p[1]; });
+
+/* ============ 设备ID、全局设置与触控输入状态 ============ */
+function LS_get(k){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return null; } }
+function LS_set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
+const DEVICE_ID = (()=>{
+  let id = LS_get('nwc_device_id');
+  if(!id || typeof id!=='string'){
+    id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10));
+    LS_set('nwc_device_id', id);
+  }
+  return id;
+})();
+const IS_TOUCH_DEVICE = (window.matchMedia && matchMedia('(pointer:coarse)').matches) || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+const DEFAULT_SETTINGS = {
+  v:1, bootSeen:false, control:null,
+  mouseSens:1.0, mouseAdsSens:0.55,
+  touchSens:1.0, touchAdsSens:0.60,
+  invertY:false, touchOpacity:0.55,
+  quality: IS_TOUCH_DEVICE ? 'low' : 'high',
+  layout:null
+};
+const SETTINGS = Object.assign({}, DEFAULT_SETTINGS, LS_get('nwc_settings_v1')||{});
+const TI = {mx:0,my:0,fire:false,aim:false,sprint:false,crouch:false,leanL:false,leanR:false,jumpReq:false};
+const QUALITY_PR = {high:Math.min(window.devicePixelRatio||1,1.5), medium:1.0, low:0.75};
+const ENVI = 0.22;
+
+/* ============ 渲染器 ============ */
+const PR = QUALITY_PR[SETTINGS.quality] || 1.0;
+const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance'});
+renderer.setPixelRatio(PR);
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+$('stage').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x06080a);
+scene.fog = new THREE.FogExp2(0x07090c, 0.028);
+const BASE_FOV = 78, AIM_FOV = 52;
+const camera = new THREE.PerspectiveCamera(BASE_FOV, innerWidth/innerHeight, 0.03, 120);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+if(RoomEnvironment){
+  try { const pm=new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; } catch(e) { console.warn(e); }
+}
+
+/* ============ 后期：执法记录仪画面 ============ */
+const BodycamShader = {
+  uniforms:{tDiffuse:{value:null},time:{value:0},hurt:{value:0},res:{value:new THREE.Vector2(innerWidth,innerHeight)},flash:{value:0}},
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:`
+    uniform sampler2D tDiffuse;uniform float time;uniform float hurt;uniform vec2 res;uniform float flash;
+    varying vec2 vUv;
+    float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+    void main(){
+      vec2 c=vUv-0.5;
+      float r2=dot(c,c);
+      vec2 uvd=c*0.90*(1.0+0.32*r2)+0.5;
+      uvd.x+=sin(vUv.y*28.0+time*22.0)*0.004*hurt;
+      uvd.y+=cos(vUv.x*22.0+time*18.0)*0.003*hurt;
+      float ca=0.0022*(1.0+r2*6.0)+0.004*hurt;
+      vec2 dir=normalize(c+0.0001);
+      float rr=texture2D(tDiffuse,uvd+dir*ca).r;
+      float gg=texture2D(tDiffuse,uvd).g;
+      float bb=texture2D(tDiffuse,uvd-dir*ca).b;
+      vec3 col=vec3(rr,gg,bb);
+      vec3 glow=vec3(0.0);
+      for(int i=0;i<6;i++){
+        float a=float(i)*1.047;
+        glow+=texture2D(tDiffuse,uvd+vec2(cos(a),sin(a))*0.006).rgb;
+      }
+      glow/=6.0;
+      col+=max(glow-0.55,0.0)*0.6;
+      col*=1.25+flash*0.5;
+      col=col/(1.0+col*0.55)*1.45;
+      float l=dot(col,vec3(0.299,0.587,0.114));
+      col=mix(vec3(l),col,0.80);
+      col*=vec3(0.97,1.02,1.0);
+      col=pow(max(col,0.0),vec3(1.0/2.2));
+      float sl=sin(vUv.y*res.y*1.6)*0.5+0.5;
+      col*=1.0-0.04*sl;
+      vec2 blk=floor(vUv*res/6.0);
+      col*=1.0+(hash(blk+floor(time*12.0))-0.5)*0.012;
+      float g=hash(vUv*res+fract(time)*100.0)-0.5;
+      col+=g*(0.06+0.035*(1.0-l));
+      float vig=smoothstep(0.80,0.18,sqrt(r2)*1.45);
+      col*=mix(0.35,1.0,vig);
+      col=mix(col,col*vec3(1.6,0.35,0.35),hurt*smoothstep(0.1,0.6,sqrt(r2))*0.9);
+      col=mix(col,vec3(l)*0.7,hurt*0.25);
+      if(uvd.x<0.0||uvd.x>1.0||uvd.y<0.0||uvd.y>1.0) col=vec3(0.0);
+      gl_FragColor=vec4(col,1.0);
+    }`
+};
+const rt = new THREE.WebGLRenderTarget(innerWidth*PR, innerHeight*PR, {type:THREE.HalfFloatType, samples:SETTINGS.quality==='low'?0:4});
+const composer = new EffectComposer(renderer, rt);
+composer.setPixelRatio(PR);
+composer.setSize(innerWidth, innerHeight);
+composer.addPass(new RenderPass(scene, camera));
+const bodycamPass = new ShaderPass(BodycamShader);
+composer.addPass(bodycamPass);
+
+/* ============ 音频（全部程序合成） ============ */
+let AC=null, master, reverb, noiseBuf;
+function initAudio(){
+  if(AC){ AC.resume(); return; }
+  AC = new (window.AudioContext||window.webkitAudioContext)();
+  master = AC.createGain(); master.gain.value = 0.75;
+  const comp = AC.createDynamicsCompressor();
+  master.connect(comp); comp.connect(AC.destination);
+  noiseBuf = AC.createBuffer(1, AC.sampleRate*1.5, AC.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  const len = AC.sampleRate*1.6;
+  const ir = AC.createBuffer(2,len,AC.sampleRate);
+  for(let ch=0;ch<2;ch++){ const dd=ir.getChannelData(ch); for(let i=0;i<len;i++) dd[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2); }
+  reverb = AC.createConvolver(); reverb.buffer = ir;
+  const wet = AC.createGain(); wet.gain.value = 0.4;
+  reverb.connect(wet); wet.connect(master);
+  const hum = AC.createGain(); hum.gain.value = 0.025; hum.connect(master);
+  [50,100.5,150].forEach((f,i)=>{ const o=AC.createOscillator(); o.type=i? 'sine':'sawtooth'; o.frequency.value=f; const g=AC.createGain(); g.gain.value=i?0.4:0.25; o.connect(g); g.connect(hum); o.start(); });
+}
+function sOut(node, pan, wet){
+  const p = AC.createStereoPanner(); p.pan.value = clamp(pan||0,-1,1);
+  node.connect(p); p.connect(master);
+  if(wet>0){ const s=AC.createGain(); s.gain.value=wet; p.connect(s); s.connect(reverb); }
+}
+function noiseBurst(o){
+  if(!AC) return;
+  const t = AC.currentTime + (o.delay||0), dur=o.dur||0.1;
+  const src = AC.createBufferSource(); src.buffer = noiseBuf;
+  const f = AC.createBiquadFilter(); f.type = o.type||'lowpass';
+  f.frequency.setValueAtTime(o.freq||1000, t);
+  if(o.sweepTo) f.frequency.exponentialRampToValueAtTime(o.sweepTo, t+dur);
+  f.Q.value = o.q||1;
+  const g = AC.createGain(); g.gain.setValueAtTime(Math.max(o.vol||1,0.001), t);
+  g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  src.connect(f); f.connect(g); sOut(g,o.pan,o.wet===undefined?0.2:o.wet);
+  src.start(t, Math.random()*0.5, dur+0.05);
+}
+function tone(o){
+  if(!AC) return;
+  const t = AC.currentTime + (o.delay||0), dur=o.dur||0.1;
+  const osc = AC.createOscillator(); osc.type = o.type||'sine';
+  osc.frequency.setValueAtTime(o.f0, t);
+  if(o.f1) osc.frequency.exponentialRampToValueAtTime(o.f1, t+dur);
+  const g = AC.createGain(); g.gain.setValueAtTime(Math.max(o.vol||1,0.001), t);
+  g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  osc.connect(g); sOut(g,o.pan,o.wet===undefined?0.1:o.wet);
+  osc.start(t); osc.stop(t+dur+0.05);
+}
+function sfxShot(vol,pan,far){
+  noiseBurst({dur:0.2,freq:far?1800:5200,sweepTo:260,vol:vol*0.9,pan,wet:0.5});
+  noiseBurst({dur:0.05,freq:7000,type:'highpass',vol:vol*(far?0.15:0.45),pan,wet:0.1});
+  tone({f0:150,f1:38,dur:0.17,vol:vol*0.95,pan,wet:0.25});
+}
+function sfxStep(vol){ noiseBurst({dur:0.09,freq:380,vol:vol||0.22,wet:0.12}); }
+function sfxHitMark(head){ tone({f0:head?1900:1250,f1:head?1500:900,dur:0.06,vol:0.28,type:'square',wet:0}); }
+function sfxHurt(){ tone({f0:90,f1:40,dur:0.25,vol:0.9,wet:0.1}); noiseBurst({dur:0.18,freq:900,vol:0.6,wet:0.1}); }
+function sfxReload(){
+  noiseBurst({dur:0.05,freq:2500,type:'bandpass',q:3,vol:0.5,delay:0.25,wet:0.1});
+  tone({f0:300,f1:150,dur:0.05,vol:0.4,type:'square',delay:0.28,wet:0});
+  noiseBurst({dur:0.06,freq:1800,type:'bandpass',q:4,vol:0.55,delay:1.05,wet:0.1});
+  tone({f0:420,f1:200,dur:0.05,vol:0.4,type:'square',delay:1.08,wet:0});
+  noiseBurst({dur:0.07,freq:900,type:'bandpass',q:2,vol:0.6,delay:1.7,wet:0.1});
+}
+function sfxEmpty(){ tone({f0:700,f1:400,dur:0.03,vol:0.3,type:'square',wet:0}); }
+function sfxThud(pan){ tone({f0:80,f1:35,dur:0.3,vol:0.7,pan,wet:0.3}); noiseBurst({dur:0.15,freq:500,vol:0.5,pan,wet:0.2}); }
+function sfxClick(){ tone({f0:900,f1:600,dur:0.04,vol:0.3,type:'square',wet:0}); }
+let heartT=0;
+function sfxHeart(){ tone({f0:60,f1:35,dur:0.14,vol:0.8,wet:0}); tone({f0:55,f1:33,dur:0.14,vol:0.6,delay:0.22,wet:0}); }
+
+/* ============ 程序化 PBR 贴图（颜色 + 法线） ============ */
+function toTex(c,srgb){
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8;
+  if(srgb) t.colorSpace=THREE.SRGBColorSpace;
+  return t;
+}
+function heightToNormal(src,strength){
+  const w=src.width,h=src.height; const sd=src.getContext('2d').getImageData(0,0,w,h).data;
+  const out=document.createElement('canvas'); out.width=w; out.height=h;
+  const og=out.getContext('2d'); const od=og.createImageData(w,h);
+  const H=(x,y)=>sd[(((y+h)%h)*w+((x+w)%w))*4]/255;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const dx=(H(x+1,y)-H(x-1,y))*strength, dy=(H(x,y+1)-H(x,y-1))*strength;
+    const nx=-dx, ny=dy, l=Math.sqrt(nx*nx+ny*ny+1);
+    const i=(y*w+x)*4;
+    od.data[i]=(nx/l*0.5+0.5)*255; od.data[i+1]=(ny/l*0.5+0.5)*255; od.data[i+2]=(1/l*0.5+0.5)*255; od.data[i+3]=255;
+  }
+  og.putImageData(od,0,0);
+  return out;
+}
+function makeSet(w,h,draw,strength){
+  const cc=document.createElement('canvas'); cc.width=w; cc.height=h;
+  const hc=document.createElement('canvas'); hc.width=w; hc.height=h;
+  const g=cc.getContext('2d'), gh=hc.getContext('2d');
+  gh.fillStyle='#808080'; gh.fillRect(0,0,w,h);
+  draw(g,gh,w,h);
+  return {map:toTex(cc,true), nm:toTex(heightToNormal(hc,strength||2),false)};
+}
+const gray=v=>{ v=Math.max(0,Math.min(255,v))|0; return `rgb(${v},${v},${v})`; };
+function speckle(g,w,h,n,amax,light){
+  for(let i=0;i<n;i++){
+    const v=light?(180+Math.random()*75):(Math.random()*70);
+    g.fillStyle=`rgba(${v},${v},${v},${Math.random()*amax})`;
+    const s=Math.random()<0.9?1:2+Math.random()*2;
+    g.fillRect(Math.random()*w,Math.random()*h,s,s);
+  }
+}
+function hnoise(gh,w,h,n,amp){
+  for(let i=0;i<n;i++){ gh.fillStyle=gray(128+rand(-amp,amp)); gh.fillRect(Math.random()*w,Math.random()*h,rand(1,3),rand(1,3)); }
+}
+function stains(g,w,h,n,col,amax){
+  for(let i=0;i<n;i++){
+    const x=Math.random()*w,y=Math.random()*h,r=20+Math.random()*80;
+    const gr=g.createRadialGradient(x,y,0,x,y,r);
+    gr.addColorStop(0,`rgba(${col},${Math.random()*amax})`); gr.addColorStop(1,`rgba(${col},0)`);
+    g.fillStyle=gr; g.fillRect(x-r,y-r,r*2,r*2);
+  }
+}
+function cracks(g,gh,w,h,n){
+  for(let i=0;i<n;i++){
+    let x=Math.random()*w,y=Math.random()*h; const pts=[[x,y]];
+    for(let k=0;k<9;k++){ x+=rand(-22,22); y+=rand(4,26); pts.push([x,y]); }
+    [[g,'rgba(15,15,14,.55)',1.2],[gh,'rgb(30,30,30)',2.2]].forEach(a=>{ a[0].strokeStyle=a[1]; a[0].lineWidth=a[2]; a[0].beginPath(); a[0].moveTo(pts[0][0],pts[0][1]); for(let k=1;k<pts.length;k++) a[0].lineTo(pts[k][0],pts[k][1]); a[0].stroke(); });
+  }
+}
+const TEX = {
+  concrete: makeSet(512,512,(g,gh,w,h)=>{
+    g.fillStyle='#7a7c7b'; g.fillRect(0,0,w,h);
+    stains(g,w,h,26,'30,30,28',0.28); stains(g,w,h,12,'170,170,165',0.18);
+    speckle(g,w,h,9000,0.35,false); speckle(g,w,h,5000,0.25,true);
+    hnoise(gh,w,h,16000,70);
+    for(let i=0;i<260;i++){ const x=Math.random()*w,y=Math.random()*h,r=rand(1,3.5); gh.fillStyle='rgb(40,40,40)'; gh.beginPath(); gh.arc(x,y,r,0,6.3); gh.fill(); g.fillStyle='rgba(30,30,30,.45)'; g.beginPath(); g.arc(x,y,r,0,6.3); g.fill(); }
+    cracks(g,gh,w,h,6);
+  },2.4),
+  floor: makeSet(512,512,(g,gh,w,h)=>{
+    g.fillStyle='#55585a'; g.fillRect(0,0,w,h);
+    stains(g,w,h,30,'15,15,14',0.35); stains(g,w,h,6,'90,70,40',0.25); stains(g,w,h,5,'10,10,12',0.5);
+    speckle(g,w,h,12000,0.35,false); speckle(g,w,h,6000,0.2,true);
+    hnoise(gh,w,h,22000,60);
+    for(let i=0;i<40;i++){ const x=Math.random()*w,y=Math.random()*h,a=rand(0,6.3),l=rand(10,60); gh.strokeStyle='rgb(60,60,60)'; gh.lineWidth=1; gh.beginPath(); gh.moveTo(x,y); gh.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l); gh.stroke(); g.strokeStyle='rgba(200,200,200,.12)'; g.beginPath(); g.moveTo(x,y); g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l); g.stroke(); }
+    g.strokeStyle='rgba(8,8,8,.7)'; g.lineWidth=3; g.strokeRect(0,0,w,h);
+    g.beginPath(); g.moveTo(w/2,0); g.lineTo(w/2,h); g.moveTo(0,h/2); g.lineTo(w,h/2); g.lineWidth=2; g.stroke();
+    gh.strokeStyle='rgb(10,10,10)'; gh.lineWidth=6; gh.strokeRect(0,0,w,h);
+    gh.beginPath(); gh.moveTo(w/2,0); gh.lineTo(w/2,h); gh.moveTo(0,h/2); gh.lineTo(w,h/2); gh.lineWidth=3.5; gh.stroke();
+    cracks(g,gh,w,h,3);
+  },2.2),
+  plaster: makeSet(512,512,(g,gh,w,h)=>{
+    g.fillStyle='#a39e8c'; g.fillRect(0,0,w,h);
+    stains(g,w,h,22,'60,55,40',0.3); stains(g,w,h,10,'255,250,230',0.15);
+    const gr=g.createLinearGradient(0,h*0.55,0,h); gr.addColorStop(0,'rgba(40,50,45,0)'); gr.addColorStop(1,'rgba(40,50,45,.45)');
+    g.fillStyle=gr; g.fillRect(0,h*0.55,w,h*0.45);
+    speckle(g,w,h,8000,0.3,false); speckle(g,w,h,3000,0.2,true);
+    hnoise(gh,w,h,9000,35); cracks(g,gh,w,h,2);
+  },1.6),
+  brick: makeSet(512,512,(g,gh,w,h)=>{
+    g.fillStyle='#8d8a82'; g.fillRect(0,0,w,h); gh.fillStyle='#1c1c1c'; gh.fillRect(0,0,w,h);
+    const bw=51.2,bh=25.6;
+    for(let r=0;r<20;r++){ const off=(r%2)*bw/2; for(let c=-1;c<11;c++){
+      const x=c*bw+off+1.5,y=r*bh+1.5; const k=rand(0.8,1.15);
+      g.fillStyle=`rgb(${rand(120,165)*k|0},${rand(58,82)*k|0},${rand(44,62)*k|0})`; g.fillRect(x,y,bw-3,bh-3);
+      gh.fillStyle=gray(rand(165,215)); gh.fillRect(x,y,bw-3,bh-3);
+    } }
+    stains(g,w,h,22,'25,22,18',0.35); stains(g,w,h,8,'200,200,190',0.12);
+    speckle(g,w,h,9000,0.35,false); hnoise(gh,w,h,12000,45);
+  },3.2),
+  metal: makeSet(512,512,(g,gh,w,h)=>{
+    g.fillStyle='#c9c9c9'; g.fillRect(0,0,w,h);
+    const ridges=32, pw=w/ridges;
+    for(let x=0;x<w;x++){ const s=Math.sin(x/pw*Math.PI*2); gh.fillStyle=gray(128+s*100); gh.fillRect(x,0,1,h); g.fillStyle=`rgba(${s>0?255:0},${s>0?255:0},${s>0?255:0},${Math.abs(s)*0.22})`; g.fillRect(x,0,1,h); }
+    stains(g,w,h,24,'110,60,25',0.4); stains(g,w,h,14,'20,20,20',0.3);
+    for(let i=0;i<30;i++){ const x=Math.random()*w,y=Math.random()*h; g.fillStyle='rgba(140,70,25,.35)'; g.fillRect(x,y,rand(4,30),rand(10,60)); }
+    speckle(g,w,h,9000,0.3,false); hnoise(gh,w,h,5000,20);
+  },2.4),
+  steel: makeSet(256,256,(g,gh,w,h)=>{
+    g.fillStyle='#9aa0a4'; g.fillRect(0,0,w,h); stains(g,w,h,10,'30,30,30',0.3); stains(g,w,h,6,'110,60,25',0.25);
+    speckle(g,w,h,4000,0.35,false); hnoise(gh,w,h,5000,30);
+  },1.2),
+  crate: makeSet(256,256,(g,gh,w,h)=>{
+    g.fillStyle='#8c6a3e'; g.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=32){ g.fillStyle=`rgba(${rand(0,60)},${rand(0,40)},0,.22)`; g.fillRect(0,y,w,32); g.fillStyle='rgba(0,0,0,.6)'; g.fillRect(0,y,w,2); gh.fillStyle='rgb(30,30,30)'; gh.fillRect(0,y,w,3); }
+    g.strokeStyle='rgba(50,30,10,.4)'; gh.strokeStyle='rgb(70,70,70)';
+    for(let i=0;i<140;i++){ const y=Math.random()*h,x=Math.random()*w,l=rand(20,90),dy=rand(-1,1); [g,gh].forEach(c=>{ c.beginPath(); c.moveTo(x,y); c.lineTo(x+l,y+dy); c.stroke(); }); }
+    g.strokeStyle='#4d3418'; g.lineWidth=14; g.strokeRect(7,7,w-14,h-14);
+    gh.strokeStyle='rgb(190,190,190)'; gh.lineWidth=14; gh.strokeRect(7,7,w-14,h-14);
+    g.lineWidth=10; gh.lineWidth=10; [g,gh].forEach(c=>{ c.beginPath(); c.moveTo(0,0); c.lineTo(w,h); c.stroke(); });
+    speckle(g,w,h,3000,0.3,false);
+  },2.2),
+  carton: makeSet(256,256,(g,gh,w,h)=>{
+    g.fillStyle='#a98a5e'; g.fillRect(0,0,w,h); stains(g,w,h,10,'60,40,20',0.25); speckle(g,w,h,3000,0.25,false);
+    g.fillStyle='rgba(200,175,120,.8)'; g.fillRect(w/2-14,0,28,h); gh.fillStyle='rgb(150,150,150)'; gh.fillRect(w/2-14,0,28,h);
+    g.fillStyle='rgba(30,25,20,.7)'; for(let i=0;i<5;i++) g.fillRect(rand(20,w-80),rand(20,h-20),rand(20,60),rand(4,8));
+    gh.strokeStyle='rgb(60,60,60)'; gh.lineWidth=2; gh.strokeRect(1,1,w-2,h-2);
+    hnoise(gh,w,h,2500,22);
+  },1.6),
+  cabinet: makeSet(256,256,(g,gh,w,h)=>{
+    g.fillStyle='#6d7a76'; g.fillRect(0,0,w,h); speckle(g,w,h,3000,0.3,false); stains(g,w,h,8,'20,20,20',0.25);
+    for(let i=0;i<4;i++){ const y=i*64; g.strokeStyle='rgba(0,0,0,.7)'; g.lineWidth=3; g.strokeRect(6,y+4,w-12,56); gh.strokeStyle='rgb(20,20,20)'; gh.lineWidth=4; gh.strokeRect(6,y+4,w-12,56);
+      g.fillStyle='#bfc4c4'; g.fillRect(w/2-30,y+14,60,8); gh.fillStyle='rgb(230,230,230)'; gh.fillRect(w/2-30,y+14,60,8);
+      g.fillStyle='rgba(220,220,200,.85)'; g.fillRect(w/2-20,y+30,40,14); }
+    hnoise(gh,w,h,2500,15);
+  },2),
+  wood: makeSet(256,256,(g,gh,w,h)=>{
+    g.fillStyle='#5a4128'; g.fillRect(0,0,w,h);
+    g.strokeStyle='rgba(20,10,0,.35)'; gh.strokeStyle='rgb(80,80,80)';
+    for(let i=0;i<170;i++){ const y=Math.random()*h,x=Math.random()*w,l=rand(30,120),dy=rand(-2,2); [g,gh].forEach(c=>{ c.beginPath(); c.moveTo(x,y); c.lineTo(x+l,y+dy); c.stroke(); }); }
+    speckle(g,w,h,1500,0.3,false);
+  },1.4),
+  roof: makeSet(256,256,(g,gh,w,h)=>{
+    g.fillStyle='#1d2023'; g.fillRect(0,0,w,h); speckle(g,w,h,3000,0.4,true);
+    g.strokeStyle='#0c0d0e'; g.lineWidth=4; g.strokeRect(0,0,w,h); gh.strokeStyle='rgb(20,20,20)'; gh.lineWidth=6; gh.strokeRect(0,0,w,h); hnoise(gh,w,h,3000,25);
+  },1.6)
+};
+const ROUGH = {concrete:0.95,floor:0.82,plaster:0.95,brick:0.92,metal:0.5,steel:0.5,crate:0.88,carton:0.95,cabinet:0.55,wood:0.75,roof:0.9};
+const METAL = {metal:0.45,steel:0.55,cabinet:0.4};
+const NS = {concrete:1.2,floor:1.0,plaster:0.8,brick:1.3,metal:1.4,steel:0.6,crate:1.0,carton:0.7,cabinet:0.9,wood:0.8,roof:0.8};
+const matCache = {};
+function M(kind,color){
+  color = color===undefined?0xffffff:color;
+  const k=kind+'_'+color;
+  if(!matCache[k]){
+    const t=TEX[kind];
+    matCache[k]=new THREE.MeshStandardMaterial({map:t.map,normalMap:t.nm,normalScale:new THREE.Vector2(NS[kind]||1,NS[kind]||1),color,roughness:ROUGH[kind],metalness:METAL[kind]||0.03,envMapIntensity:ENVI});
+  }
+  return matCache[k];
+}
+const pmCache={};
+function PM(color,rough,metal,extra){
+  const k=color+'_'+rough+'_'+metal+(extra?JSON.stringify(extra):'');
+  if(!pmCache[k]) pmCache[k]=new THREE.MeshStandardMaterial(Object.assign({color,roughness:rough,metalness:metal,envMapIntensity:ENVI},extra||{}));
+  return pmCache[k];
+}
+function rbox(w,h,d,r){ return RoundedBoxGeometry? new RoundedBoxGeometry(w,h,d,3,Math.min(r,w/2-0.001,h/2-0.001,d/2-0.001)) : new THREE.BoxGeometry(w,h,d); }
+
+/* ============ 地图与写实环境细节 ============ */
+const solids = [];          // 射线检测用
+const colliders = [];       // AABB 碰撞
+const coverBoxes = [];      // 敌人掩体
+const WALL_H = 6;
+
+// 接触阴影（环境光遮蔽贴花）
+const aoTex = (()=>{
+  const c=document.createElement('canvas'); c.width=c.height=128;
+  const g=c.getContext('2d');
+  const gr=g.createRadialGradient(64,64,8,64,64,62);
+  gr.addColorStop(0,'rgba(0,0,0,.72)');
+  gr.addColorStop(0.55,'rgba(0,0,0,.38)');
+  gr.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=gr; g.fillRect(0,0,128,128);
+  return toTex(c,false);
+})();
+const aoGeo = new THREE.PlaneGeometry(1,1);
+function addAO(x,y,z,sx,sz,op){
+  const mat=new THREE.MeshBasicMaterial({map:aoTex,transparent:true,opacity:op===undefined?0.65:op,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+  const m=new THREE.Mesh(aoGeo,mat);
+  m.rotation.x=-Math.PI/2; m.position.set(x,y+0.007,z); m.scale.set(sx,sz,1);
+  m.matrixAutoUpdate=false; m.updateMatrix();
+  scene.add(m);
+}
+
+function addCol(cx,y0,cz,sx,sy,sz,cover){
+  const c={minX:cx-sx/2,maxX:cx+sx/2,minY:y0,maxY:y0+sy,minZ:cz-sz/2,maxZ:cz+sz/2,cover:!!cover};
+  colliders.push(c);
+  if(cover) coverBoxes.push(c);
+  return c;
+}
+function staticMesh(geo,mat,x,y,z,rx,ry,rz,opt){
+  opt=opt||{};
+  const m=new THREE.Mesh(geo,mat);
+  m.position.set(x,y,z);
+  if(rx) m.rotation.x=rx; if(ry) m.rotation.y=ry; if(rz) m.rotation.z=rz;
+  m.castShadow=opt.cast!==false; m.receiveShadow=opt.recv!==false;
+  m.matrixAutoUpdate=false; m.updateMatrix();
+  scene.add(m);
+  if(opt.solid!==false) solids.push(m);
+  return m;
+}
+function tiledBoxGeo(sx,sy,sz,tile){
+  const g=new THREE.BoxGeometry(sx,sy,sz);
+  const uv=g.attributes.uv;
+  const dims=[[sz,sy],[sz,sy],[sx,sz],[sx,sz],[sx,sy],[sx,sy]];
+  for(let f=0;f<6;f++) for(let i=0;i<4;i++){
+    const idx=f*4+i;
+    uv.setXY(idx, uv.getX(idx)*dims[f][0]/tile, uv.getY(idx)*dims[f][1]/tile);
+  }
+  return g;
+}
+function addBox(cx,y0,cz,sx,sy,sz,kind,color,opt){
+  opt=opt||{};
+  const m=staticMesh(tiledBoxGeo(sx,sy,sz,opt.tile||3), M(kind,color), cx, y0+sy/2, cz, 0, opt.ry||0, 0, opt);
+  if(opt.collide!==false) addCol(cx,y0,cz,sx,sy,sz,opt.cover);
+  return m;
+}
+function wallX(z,x1,x2,kind){
+  const cx=(x1+x2)/2, len=x2-x1;
+  addBox(cx,0,z,len,WALL_H,0.4,kind||'plaster');
+  // 墙脚踢脚线
+  staticMesh(tiledBoxGeo(len,0.18,0.45,2), M('concrete',0x4a4d4e), cx,0.09,z, 0,0,0, {cast:false});
+}
+function wallZ(x,z1,z2,kind){
+  const cz=(z1+z2)/2, len=z2-z1;
+  addBox(x,0,cz,0.4,WALL_H,len,kind||'plaster');
+  staticMesh(tiledBoxGeo(0.45,0.18,len,2), M('concrete',0x4a4d4e), x,0.09,cz, 0,0,0, {cast:false});
+}
+function wallXsegs(z,segs,kind){ segs.forEach(s=>wallX(z,s[0],s[1],kind)); }
+function wallZsegs(x,segs,kind){ segs.forEach(s=>wallZ(x,s[0],s[1],kind)); }
+
+// 门洞门框与过梁
+function doorFrameX(z,x1,x2){
+  const h=2.45, fm=M('steel',0x3d4347);
+  addBox((x1+x2)/2,h,z,x2-x1,WALL_H-h,0.4,'plaster');
+  staticMesh(rbox(0.12,h,0.48,0.015),fm,x1+0.05,h/2,z);
+  staticMesh(rbox(0.12,h,0.48,0.015),fm,x2-0.05,h/2,z);
+  staticMesh(rbox(x2-x1+0.08,0.12,0.50,0.015),fm,(x1+x2)/2,h+0.03,z);
+}
+function doorFrameZ(x,z1,z2){
+  const h=2.45, fm=M('steel',0x3d4347);
+  addBox(x,h,(z1+z2)/2,0.4,WALL_H-h,z2-z1,'plaster');
+  staticMesh(rbox(0.48,h,0.12,0.015),fm,x,h/2,z1+0.05);
+  staticMesh(rbox(0.48,h,0.12,0.015),fm,x,h/2,z2-0.05);
+  staticMesh(rbox(0.50,0.12,z2-z1+0.08,0.015),fm,x,h+0.03,(z1+z2)/2);
+}
+
+// 地面与天花板
+{
+  const fg = new THREE.PlaneGeometry(60,60);
+  fg.attributes.uv.array.forEach((v,i,a)=>a[i]=v*16);
+  const floor = new THREE.Mesh(fg, M('floor'));
+  floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; floor.updateMatrix(); floor.matrixAutoUpdate=false;
+  scene.add(floor); solids.push(floor);
+  const rg = new THREE.PlaneGeometry(60,60);
+  rg.attributes.uv.array.forEach((v,i,a)=>a[i]=v*12);
+  const roof = new THREE.Mesh(rg, M('roof'));
+  roof.rotation.x=Math.PI/2; roof.position.y=WALL_H; roof.updateMatrix(); roof.matrixAutoUpdate=false;
+  scene.add(roof); solids.push(roof);
+}
+
+// 外墙（做旧红砖墙 + 混凝土腰线）
+wallX(-30,-30,30,'brick'); wallX(30,-30,30,'brick');
+wallZ(-30,-30,30,'brick'); wallZ(30,-30,30,'brick');
+
+// 办公区隔墙与门框
+wallXsegs(-18,[[-30,-21],[-18,-1],[2,19],[22,30]]);
+doorFrameX(-18,-21,-18); doorFrameX(-18,-1,2); doorFrameX(-18,19,22);
+wallZsegs(-10,[[-30,-25],[-22,-18]]); doorFrameZ(-10,-25,-22);
+wallZsegs(10,[[-30,-26],[-23,-18]]); doorFrameZ(10,-26,-23);
+
+// 写实办公桌 + 显示器 + 键鼠 + 五爪转椅
+{
+  const legGeo=new THREE.CylinderGeometry(0.024,0.024,0.74,10);
+  const legMat=PM(0x2a2e32,0.45,0.75);
+  const monFrame=rbox(0.56,0.35,0.028,0.008);
+  const monMat=PM(0x16181a,0.4,0.3);
+  const scrGeo=new THREE.PlaneGeometry(0.51,0.30);
+  const scrMatOff=PM(0x0b1014,0.18,0.1);
+  const scrMatOn=PM(0x122634,0.2,0.05,{emissive:0x16384a,emissiveIntensity:0.65});
+  const kbGeo=rbox(0.38,0.016,0.13,0.004);
+  const chairPole=new THREE.CylinderGeometry(0.025,0.028,0.34,10);
+  const chairLeg=rbox(0.035,0.025,0.28,0.006);
+  const seatGeo=rbox(0.46,0.07,0.45,0.025);
+  const backGeo=rbox(0.43,0.46,0.055,0.022);
+  const fabricMat=PM(0x1f2328,0.88,0.05);
+
+  function addDesk(cx,cz,w,d,idx){
+    // 桌面与挡板
+    staticMesh(rbox(w,0.045,d,0.012), M('wood',0x7c5b3e), cx,0.755,cz);
+    staticMesh(rbox(w-0.16,0.38,0.022,0.005), M('wood',0x5b422c), cx,0.52,cz-d*0.35);
+    const ox=w/2-0.08, oz=d/2-0.08;
+    [[-ox,-oz],[ox,-oz],[-ox,oz],[ox,oz]].forEach(p=>staticMesh(legGeo,legMat,cx+p[0],0.37,cz+p[1]));
+    // 抽屉副柜
+    staticMesh(rbox(0.42,0.68,d-0.1,0.012), M('cabinet',0x545b5e), cx+w/2-0.28,0.35,cz);
+    addCol(cx,0,cz,w,0.78,d,true);
+    addAO(cx,0,cz,w+0.4,d+0.4,0.55);
+    // 显示器与键鼠
+    const mx=cx-0.22, mz=cz-0.14, myaw=(idx%2===0?0.08:-0.12);
+    staticMesh(rbox(0.18,0.015,0.14,0.005),monMat,mx,0.785,mz,0,myaw,0,{cast:false});
+    staticMesh(new THREE.CylinderGeometry(0.02,0.026,0.16,8),monMat,mx,0.86,mz-0.03,0,myaw,0,{cast:false});
+    staticMesh(monFrame,monMat,mx,1.01,mz,0,myaw,0);
+    const sc=new THREE.Mesh(scrGeo, idx%3===0?scrMatOn:scrMatOff);
+    sc.position.set(mx+Math.sin(myaw)*0.016,1.01,mz+Math.cos(myaw)*0.016);
+    sc.rotation.y=myaw; sc.matrixAutoUpdate=false; sc.updateMatrix(); scene.add(sc);
+    staticMesh(kbGeo,monMat,mx+0.02,0.786,mz+0.22,0,myaw*0.5,0,{cast:false});
+    staticMesh(rbox(0.065,0.025,0.105,0.012),monMat,mx+0.28,0.786,mz+0.22,0,0,0,{cast:false});
+    // 办公转椅
+    const chx=cx-0.18+((idx%2)*0.12), chz=cz+d/2+0.38, cyaw=rand(-0.55,0.55);
+    const cg=new THREE.Group(); cg.position.set(chx,0,chz); cg.rotation.y=cyaw;
+    const pole=new THREE.Mesh(chairPole,legMat); pole.position.y=0.23; cg.add(pole);
+    for(let a=0;a<5;a++){
+      const ang=a*Math.PI*2/5;
+      const bar=new THREE.Mesh(chairLeg,legMat);
+      bar.position.set(Math.sin(ang)*0.13,0.06,Math.cos(ang)*0.13); bar.rotation.y=ang; cg.add(bar);
+    }
+    const seat=new THREE.Mesh(seatGeo,fabricMat); seat.position.y=0.43; seat.castShadow=true; cg.add(seat);
+    const back=new THREE.Mesh(backGeo,fabricMat); back.position.set(0,0.69,0.20); back.rotation.x=0.1; back.castShadow=true; cg.add(back);
+    scene.add(cg); solids.push(seat,back);
+    addCol(chx,0,chz,0.48,0.9,0.48,false);
+    addAO(chx,0,chz,0.75,0.75,0.45);
+  }
+  [[-24,-27,3.2,0.9],[-16,-22.5,2.6,0.9],[-4,-27,3.2,0.9],[4,-22.5,2.6,0.9],[16,-27,3.2,0.9],[25,-22.5,2.6,0.9]].forEach((d,i)=>addDesk(d[0],d[1],d[2],d[3],i));
+}
+
+// 办公区铁皮文件柜（带立体抽屉把手）
+{
+  const hGeo=rbox(0.18,0.025,0.035,0.006), hMat=PM(0xc8cfd2,0.3,0.85);
+  [[-28.5,-20,1.57],[-11.5,-28.5,0],[11.5,-20,-1.57],[28.5,-28.5,0],[-6,-19.2,3.14],[8,-19.2,3.14]].forEach(p=>{
+    const m=staticMesh(rbox(0.88,1.72,0.76,0.02), M('cabinet'), p[0],0.86,p[1], 0,p[2],0);
+    for(let i=0;i<4;i++){
+      const hy=0.28+i*0.39, fx=Math.sin(p[2])*0.395, fz=Math.cos(p[2])*0.395;
+      staticMesh(hGeo,hMat,p[0]+fx,hy,p[1]+fz,0,p[2],0,{cast:false,solid:false});
+    }
+    addCol(p[0],0,p[1],0.9,1.72,0.8,true);
+    addAO(p[0],0,p[1],1.25,1.15,0.6);
+  });
+}
+
+// 写实集装箱（瓦楞侧板 + 顶底边梁 + 8角件 + 双端门锁杆与把手）
+const CONT=[[-20,-6,3,9,0x8a3a32],[-8,-8,9,3,0x2f6275],[6,-8,3,9,0x9a7430],[-14,8,9,3,0x45603a],[-3,14,3,9,0x7a3a32],[6,22,9,3,0x2f5f75],[-22,22,3,9,0x7a6a30],[22,-8,3,8,0x3a4f7a]];
+{
+  const cornerGeo=rbox(0.22,0.22,0.22,0.02);
+  const cornerMat=PM(0x222528,0.6,0.7);
+  const rodMat=PM(0x9aa0a6,0.38,0.82);
+  const sealMat=PM(0x141618,0.85,0.1);
+  CONT.forEach(c=>{
+    const [cx,cz,sx,sz,col]=c, sy=2.62;
+    addBox(cx,0,cz,sx,sy,sz,'metal',col,{tile:2.2,cover:true});
+    addAO(cx,0,cz,sx+0.9,sz+0.9,0.75);
+    const frameMat=PM(col,0.55,0.5);
+    // 顶部与底部加强边梁
+    [0.09,sy-0.09].forEach(y=>{
+      staticMesh(rbox(sx+0.05,0.16,0.14,0.015),frameMat,cx,y,cz-sz/2,0,0,0,{cast:false,solid:false});
+      staticMesh(rbox(sx+0.05,0.16,0.14,0.015),frameMat,cx,y,cz+sz/2,0,0,0,{cast:false,solid:false});
+      staticMesh(rbox(0.14,0.16,sz+0.05,0.015),frameMat,cx-sx/2,y,cz,0,0,0,{cast:false,solid:false});
+      staticMesh(rbox(0.14,0.16,sz+0.05,0.015),frameMat,cx+sx/2,y,cz,0,0,0,{cast:false,solid:false});
+    });
+    // 8个角件
+    [-sx/2,sx/2].forEach(dx=>[-sz/2,sz/2].forEach(dz=>[0.11,sy-0.11].forEach(y=>{
+      staticMesh(cornerGeo,cornerMat,cx+dx*0.97,y,cz+dz*0.97,0,0,0,{cast:false,solid:false});
+    })));
+    // 两端集装箱门缝 + 4根竖锁杆 + 把手
+    const alongZ = sz > sx;
+    const rodGeo=new THREE.CylinderGeometry(0.02,0.02,sy-0.32,8);
+    const hndGeo=rbox(0.14,0.03,0.06,0.008);
+    [-1,1].forEach(end=>{
+      if(alongZ){
+        const ez=cz+end*(sz/2+0.025);
+        staticMesh(new THREE.BoxGeometry(0.03,sy-0.25,0.02),sealMat,cx,sy/2,ez,0,0,0,{cast:false,solid:false});
+        [-0.85,-0.32,0.32,0.85].forEach(ox=>{
+          staticMesh(rodGeo,rodMat,cx+ox,sy/2,ez+end*0.02,0,0,0,{cast:false,solid:false});
+          staticMesh(hndGeo,rodMat,cx+ox+0.06,1.15,ez+end*0.045,0,0,0,{cast:false,solid:false});
+        });
+      } else {
+        const ex=cx+end*(sx/2+0.025);
+        staticMesh(new THREE.BoxGeometry(0.02,sy-0.25,0.03),sealMat,ex,sy/2,cz,0,0,0,{cast:false,solid:false});
+        [-0.85,-0.32,0.32,0.85].forEach(oz=>{
+          staticMesh(rodGeo,rodMat,ex+end*0.02,sy/2,cz+oz,0,0,0,{cast:false,solid:false});
+          staticMesh(hndGeo,rodMat,ex+end*0.045,1.15,cz+oz+0.06,0,1.57,0,{cast:false,solid:false});
+        });
+      }
+    });
+  });
+}
+
+// 工业金属货架（立柱 + 横梁层板 + 斜撑 + 层上纸箱/周转箱）
+{
+  const postMat=PM(0x2a3540,0.5,0.65);
+  const deckMat=M('steel',0x70777c);
+  const binCols=[0x2c4b63,0x6b322c,0x3d5438];
+  function addRack(cx,cz,sx,sz){
+    const sy=3.4, alongZ=sz>sx;
+    const cols=alongZ?[-sx/2+0.06,sx/2-0.06]:[-sz/2+0.06,sz/2-0.06];
+    const span=alongZ?sz:sx, bays=Math.max(2,Math.round(span/2.6));
+    const postGeo=rbox(0.08,sy,0.08,0.01);
+    for(let i=0;i<=bays;i++){
+      const t=-span/2+0.08+(span-0.16)*(i/bays);
+      cols.forEach(c=>{
+        const px=alongZ?cx+c:cx+t, pz=alongZ?cz+t:cz+c;
+        staticMesh(postGeo,postMat,px,sy/2,pz);
+      });
+    }
+    // 4层层板与货物
+    [0.22,1.18,2.14,3.10].forEach((ly,ti)=>{
+      staticMesh(rbox(sx,0.06,sz,0.01),deckMat,cx,ly,cz);
+      if(ti<3){
+        const slots=Math.floor(span/0.85);
+        for(let s=0;s<slots;s++){
+          if((s+ti*3)%4===1) continue;
+          const pos=-span/2+0.5+s*0.85+rand(-0.08,0.08);
+          const bw=rand(0.42,0.66), bh=rand(0.34,0.62), bd=rand(0.44,0.68);
+          const bx=alongZ?cx+rand(-0.18,0.18):cx+pos;
+          const bz=alongZ?cz+pos:cz+rand(-0.18,0.18);
+          const isBin=(s+ti)%5===0;
+          staticMesh(rbox(bw,bh,bd,0.02), isBin?PM(pick(binCols),0.55,0.08):M('carton'), bx,ly+0.03+bh/2,bz, 0,rand(-0.18,0.18),0);
+        }
+      }
+    });
+    addCol(cx,0,cz,sx,sy,sz,true);
+    addAO(cx,0,cz,sx+0.6,sz+0.6,0.65);
+  }
+  [[-27,12,1.4,10],[-27,25,1.4,6],[12,25,1.4,6],[14,-14,8,1.4],[-8,-14,6,1.4]].forEach(s=>addRack(s[0],s[1],s[2],s[3]));
+}
+
+// 写实圆角木箱（带边框加强木条）
+function addWoodenCrate(cx,y0,cz,sx,sy,sz){
+  const mat=M('crate'), trimMat=M('wood',0x6b4d2b);
+  staticMesh(rbox(sx-0.03,sy-0.03,sz-0.03,0.028), mat, cx,y0+sy/2,cz);
+  const bt=0.075, th=0.032;
+  // 上下与四角立柱加强木条
+  [-1,1].forEach(ys=>{
+    const py=y0+sy/2+ys*(sy/2-bt/2);
+    [-1,1].forEach(zs=>staticMesh(rbox(sx+0.01,bt,th,0.008),trimMat,cx,py,cz+zs*(sz/2-th/2+0.008),0,0,0,{cast:false,solid:false}));
+    [-1,1].forEach(xs=>staticMesh(rbox(th,bt,sz+0.01,0.008),trimMat,cx+xs*(sx/2-th/2+0.008),py,cz,0,0,0,{cast:false,solid:false}));
+  });
+  [-1,1].forEach(xs=>[-1,1].forEach(zs=>{
+    staticMesh(rbox(bt,sy-bt*2,bt,0.008),trimMat,cx+xs*(sx/2-bt/2+0.006),y0+sy/2,cz+zs*(sz/2-bt/2+0.006),0,0,0,{cast:false,solid:false});
+  }));
+  addCol(cx,y0,cz,sx,sy,sz,true);
+  if(y0<0.05) addAO(cx,0,cz,sx+0.5,sz+0.5,0.65);
+}
+const CR=[[0,8,1.2,0],[1.3,8.1,1.2,0],[0.6,8.05,1.2,1.2],[-6,2,1.5,0],[12,-1,1.2,0],[13,24,1.2,0],[-14,-14,1.4,0],[16,-10,1.2,0],[16,-10.1,1.2,1.2],[-24,0,1.2,0],[-24.2,1.3,1.2,0],[0,-4,1.4,0],[-12,16,1.2,0],[8,10,1.2,0],[26,22,1.4,0],[24.6,22,1.2,0],[-6,26,1.5,0],[-17,-12,1.2,0],[2,-14,1.3,0]];
+CR.forEach(c=>addWoodenCrate(c[0],c[3],c[1],c[2],c[2],c[2]));
+
+// 二层平台 + 楼梯防滑条与扶手 + 钢管护栏
+{
+  const noseMat=PM(0xd4a024,0.6,0.4), railMat=PM(0x7c878e,0.42,0.78);
+  for(let i=0;i<10;i++){
+    const top=0.25*(i+1), sx=12.25+0.5*i;
+    addBox(sx,0,7.25,0.5,top,2.5,'concrete',0xbbbbbb,{tile:1.5});
+    staticMesh(rbox(0.06,0.03,2.48,0.006),noseMat,sx-0.23,top-0.005,7.25,0,0,0,{cast:false,solid:false});
+  }
+  // 楼梯斜扶手
+  const slope=Math.atan2(2.5,5.0), rLen=Math.hypot(5.0,2.5);
+  const tubeG=new THREE.CylinderGeometry(0.024,0.024,rLen,8);
+  const postG=new THREE.CylinderGeometry(0.022,0.022,0.95,8);
+  [6.04,8.46].forEach(rz=>{
+    staticMesh(tubeG,railMat,14.5,1.25+0.92,rz,0,0,slope-Math.PI/2,{cast:false,solid:false});
+    [0,4,9].forEach(i=>staticMesh(postG,railMat,12.25+0.5*i,0.25*(i+1)+0.46,rz,0,0,0,{cast:false,solid:false}));
+  });
+  addBox(23.5,2.2,10,13,0.3,12,'concrete',0x999999,{tile:3});
+  [[17.2,4.2],[29.8,4.2],[17.2,15.8],[29.8,15.8],[23.5,4.2],[23.5,15.8]].forEach(p=>{
+    addBox(p[0],0,p[1],0.36,2.2,0.36,'steel',0x50565a,{tile:1});
+    addAO(p[0],0,p[1],0.9,0.9,0.55);
+  });
+  // 二层钢管栏杆（碰撞保持连续防跌落，视觉通透写实）
+  function guardRail(cx,cz,len,alongZ){
+    const y0=2.5, h=1.02;
+    const hTube=new THREE.CylinderGeometry(0.024,0.024,len,8);
+    const rotZ=alongZ?0:Math.PI/2, rotX=alongZ?Math.PI/2:0;
+    staticMesh(hTube,railMat,cx,y0+h,cz,rotX,0,rotZ);
+    staticMesh(hTube,railMat,cx,y0+h*0.52,cz,rotX,0,rotZ,{cast:false});
+    staticMesh(rbox(alongZ?0.05:len,0.14,alongZ?len:0.05,0.008),noseMat,cx,y0+0.07,cz,0,0,0,{cast:false});
+    const n=Math.max(2,Math.round(len/1.6));
+    for(let i=0;i<=n;i++){
+      const t=-len/2+(len*i)/n;
+      staticMesh(postG,railMat,alongZ?cx:cx+t,y0+h/2,alongZ?cz+t:cz,0,0,0,{cast:false});
+    }
+    addCol(cx,y0,cz,alongZ?0.14:len,h,alongZ?len:0.14,false);
+  }
+  guardRail(23.5,4.1,13,false);
+  guardRail(23.5,15.9,13,false);
+  guardRail(17.1,5.05,1.9,true);
+  guardRail(17.1,12.25,7.5,true);
+  // 平台上的圆角木箱
+  addWoodenCrate(26,2.5,7,1.4,1.2,1.4);
+  addWoodenCrate(22,2.5,13,1.6,1.3,1.6);
+  addWoodenCrate(27.5,2.5,13.5,1.2,1.2,1.2);
+}
+
+// 工字钢主立柱（ExtrudeGeometry 工字截面 + 混凝土柱础 + 警示条）
+{
+  const sh=new THREE.Shape();
+  const w=0.22, h=0.22, tf=0.036, tw=0.024;
+  sh.moveTo(-w,-h); sh.lineTo(w,-h); sh.lineTo(w,-h+tf); sh.lineTo(tw,-h+tf);
+  sh.lineTo(tw,h-tf); sh.lineTo(w,h-tf); sh.lineTo(w,h); sh.lineTo(-w,h);
+  sh.lineTo(-w,h-tf); sh.lineTo(-tw,h-tf); sh.lineTo(-tw,-h+tf); sh.lineTo(-w,-h+tf); sh.closePath();
+  const ibGeo=new THREE.ExtrudeGeometry(sh,{depth:WALL_H-0.35,bevelEnabled:true,bevelThickness:0.006,bevelSize:0.006,bevelSegments:1});
+  ibGeo.rotateX(-Math.PI/2);
+  const ibMat=M('steel',0x464d52);
+  const hazTex=(()=>{
+    const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d');
+    g.fillStyle='#d4a018'; g.fillRect(0,0,128,128); g.fillStyle='#181818';
+    for(let i=-128;i<256;i+=32){ g.beginPath(); g.moveTo(i,0); g.lineTo(i+16,0); g.lineTo(i+144,128); g.lineTo(i+128,128); g.fill(); }
+    return toTex(c,true);
+  })();
+  const hazMat=new THREE.MeshStandardMaterial({map:hazTex,roughness:0.6,metalness:0.2,envMapIntensity:ENVI});
+  [[-15,0],[0,-11],[10,0],[-15,15],[3,18],[15,-3]].forEach(p=>{
+    staticMesh(rbox(0.62,0.35,0.62,0.02),M('concrete',0x666868),p[0],0.175,p[1]);
+    staticMesh(ibGeo,ibMat,p[0],0.35,p[1]);
+    staticMesh(new THREE.BoxGeometry(0.47,0.55,0.47),hazMat,p[0],1.15,p[1],0,0,0,{cast:false});
+    addCol(p[0],0,p[1],0.56,WALL_H,0.56,true);
+    addAO(p[0],0,p[1],1.3,1.3,0.7);
+  });
+}
+
+// 工业铁皮油桶（圆柱体 + 上下滚箍加强筋 + 桶盖塞口）
+{
+  const drumGeo=new THREE.CylinderGeometry(0.30,0.30,0.90,18);
+  const hoopGeo=new THREE.TorusGeometry(0.306,0.014,8,20); hoopGeo.rotateX(Math.PI/2);
+  const rimGeo=new THREE.TorusGeometry(0.295,0.016,8,20); rimGeo.rotateX(Math.PI/2);
+  const bungGeo=new THREE.CylinderGeometry(0.03,0.03,0.03,8);
+  const drumMats=[
+    M('steel',0x8a2c24), // 暗红油桶
+    M('steel',0x254b6e), // 工业蓝桶
+    M('steel',0x584c35), // 锈蚀橄榄绿桶
+    M('steel',0xa87c28)  // 旧黄化工桶
+  ];
+  const capMat=PM(0x222528,0.4,0.8);
+  function addDrum(x,y0,z,ci){
+    const mat=drumMats[ci%drumMats.length];
+    staticMesh(drumGeo,mat,x,y0+0.45,z);
+    [-0.16,0.16].forEach(dy=>staticMesh(hoopGeo,mat,x,y0+0.45+dy,z,0,0,0,{cast:false,solid:false}));
+    [-0.44,0.44].forEach(dy=>staticMesh(rimGeo,capMat,x,y0+0.45+dy,z,0,0,0,{cast:false,solid:false}));
+    staticMesh(bungGeo,capMat,x+0.14,y0+0.905,z+0.06,0,0,0,{cast:false,solid:false});
+    addCol(x,y0,z,0.60,0.90,0.60,true);
+    if(y0<0.05) addAO(x,0,z,0.92,0.92,0.65);
+  }
+  [
+    [-17.8,-2.5,0],[-17.1,-2.9,1],[-17.9,-3.3,2],
+    [4.1,-5.2,1],[3.4,-4.8,3],
+    [-9.8,7.2,2],[-9.1,7.4,0],
+    [10.2,22.2,1],[9.5,22.6,0],[9.9,21.5,2],
+    [-20.0,19.2,3],[-19.3,19.5,0],
+    [19.8,-5.5,2],[20.1,-4.8,1],
+    [25.2,2.5,11.2,0],[25.9,2.5,11.5,3]
+  ].forEach(d=>{
+    if(d.length===4) addDrum(d[0],d[1],d[2],d[3]);
+    else addDrum(d[0],0,d[1],d[2]);
+  });
+}
+
+// 木托盘与堆叠纸箱
+{
+  const plankTop=rbox(1.18,0.024,0.14,0.004);
+  const runnerG=rbox(0.09,0.09,1.0,0.008);
+  const palMat=M('wood',0x7a5c3a);
+  function addPallet(cx,cz,yaw,withBoxes){
+    const pg=new THREE.Group(); pg.position.set(cx,0,cz); pg.rotation.y=yaw||0;
+    [-0.48,0,0.48].forEach(ox=>{ const m=new THREE.Mesh(runnerG,palMat); m.position.set(ox,0.045,0); m.castShadow=true; pg.add(m); });
+    for(let i=-2;i<=2;i++){ const m=new THREE.Mesh(plankTop,palMat); m.position.set(0,0.102,i*0.21); m.castShadow=true; m.receiveShadow=true; pg.add(m); solids.push(m); }
+    scene.add(pg);
+    addAO(cx,0,cz,1.5,1.3,0.55);
+    if(withBoxes){
+      const h1=0.48, h2=0.42;
+      staticMesh(rbox(0.54,h1,0.48,0.018),M('carton'),cx-0.27,0.115+h1/2,cz-0.18,0,yaw+0.05,0);
+      staticMesh(rbox(0.52,h1,0.48,0.018),M('carton'),cx+0.28,0.115+h1/2,cz-0.15,0,yaw-0.06,0);
+      staticMesh(rbox(0.56,h1,0.44,0.018),M('carton'),cx-0.02,0.115+h1/2,cz+0.28,0,yaw+0.08,0);
+      staticMesh(rbox(0.52,h2,0.46,0.018),M('carton'),cx+0.04,0.115+h1+h2/2,cz-0.06,0,yaw+0.22,0);
+      addCol(cx,0,cz,1.16,0.12+h1+h2,1.02,true);
+    }
+  }
+  [[-10.5,-3.5,0.2,true],[7.8,3.2,-0.15,true],[-18.5,11.8,0.4,false],[15.5,19.2,-0.3,true],[-4.5,22.2,0.12,true],[19.5,-13.5,0.5,false],[-24.5,-13.5,-0.2,true]].forEach(p=>addPallet(p[0],p[1],p[2],p[3]));
+}
+
+// 天花板钢桁架、工业管道与下垂电缆
+{
+  const trussMat=PM(0x262a2e,0.65,0.65);
+  const pipeMat=PM(0x555d62,0.42,0.78);
+  const rustPipe=PM(0x634836,0.65,0.55);
+  const beamG=new THREE.BoxGeometry(59.4,0.22,0.18);
+  [-22,-12,-2,8,18,26].forEach(z=>{
+    staticMesh(beamG,trussMat,0,WALL_H-0.14,z,0,0,0,{cast:false,solid:false});
+  });
+  // 通风管与金属水管 + 弯头
+  const ductG=new THREE.CylinderGeometry(0.24,0.24,46,12); ductG.rotateZ(Math.PI/2);
+  staticMesh(ductG,pipeMat,-3,WALL_H-0.48,4,0,0,0,{cast:false,solid:false});
+  const longPipe=new THREE.CylinderGeometry(0.065,0.065,58,10); longPipe.rotateX(Math.PI/2);
+  staticMesh(longPipe,rustPipe,-11,WALL_H-0.34,0,0,0,0,{cast:false,solid:false});
+  staticMesh(longPipe,pipeMat,11,WALL_H-0.34,0,0,0,0,{cast:false,solid:false});
+  const downPipe=new THREE.CylinderGeometry(0.065,0.065,WALL_H-0.5,10);
+  const elbowG=new THREE.TorusGeometry(0.18,0.065,8,12,Math.PI/2);
+  [[-29.65,-12],[29.65,6],[-29.65,16],[29.65,-16]].forEach((p,i)=>{
+    const s=p[0]<0?1:-1;
+    staticMesh(downPipe,i%2?pipeMat:rustPipe,p[0],(WALL_H-0.5)/2,p[1],0,0,0,{cast:false,solid:false});
+    staticMesh(elbowG,i%2?pipeMat:rustPipe,p[0]+s*0.18,WALL_H-0.5,p[1],0,s>0?Math.PI:0,0,{cast:false,solid:false});
+  });
+  // 下垂电缆
+  const cableMat=PM(0x131517,0.75,0.2);
+  [
+    [[-15,5.7,0],[-7.5,5.15,-5.5],[0,5.7,-11]],
+    [[0,5.7,-11],[5,5.2,-5.5],[10,5.7,0]],
+    [[-15,5.7,15],[-6,5.08,16.5],[3,5.7,18]],
+    [[10,5.7,0],[12.5,5.25,-1.5],[15,5.7,-3]],
+    [[-29.6,5.3,10],[-22,4.85,10],[-15,5.6,0]],
+    [[3,5.7,18],[9,5.15,18],[14,5.55,18]]
+  ].forEach(pts=>{
+    const curve=new THREE.CatmullRomCurve3(pts.map(v=>new THREE.Vector3(v[0],v[1],v[2])));
+    const cg=new THREE.TubeGeometry(curve,18,0.018,6,false);
+    staticMesh(cg,cableMat,0,0,0,0,0,0,{cast:false,recv:false,solid:false});
+  });
+}
+
+// 地面积水（高反射不规则水洼）与散落纸张/杂物
+{
+  const pudMat=new THREE.MeshStandardMaterial({color:0x0c1014,roughness:0.04,metalness:0.08,envMapIntensity:0.95,transparent:true,opacity:0.68,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+  function makePuddleGeo(rx,rz,seed){
+    const sh=new THREE.Shape(); const N=20;
+    for(let i=0;i<N;i++){
+      const a=i/N*Math.PI*2;
+      const r=1+0.24*Math.sin(a*3+seed)+0.16*Math.cos(a*5-seed*1.7);
+      const x=Math.cos(a)*rx*r, y=Math.sin(a)*rz*r;
+      if(i===0) sh.moveTo(x,y); else sh.lineTo(x,y);
+    }
+    sh.closePath();
+    const g=new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI/2); return g;
+  }
+  [[-3.5,4.5,1.8,1.3,1.2],[8.5,-2.5,1.5,2.0,2.7],[-11.5,13.5,2.1,1.4,4.1],[3.2,24.5,1.6,1.2,0.5],[-19.5,-15.5,1.4,1.7,3.3],[14.5,13.5,1.3,1.1,5.2]].forEach(p=>{
+    staticMesh(makePuddleGeo(p[2],p[3],p[4]),pudMat,p[0],0.006,p[1],0,0,0,{cast:false,solid:false});
+  });
+
+  // 散落纸张与地面碎屑（InstancedMesh 零额外绘制负担）
+  const paperGeo=new THREE.PlaneGeometry(0.22,0.29); paperGeo.rotateX(-Math.PI/2);
+  const paperMat=PM(0xc8c4b8,0.92,0.0,{side:THREE.DoubleSide});
+  const papers=new THREE.InstancedMesh(paperGeo,paperMat,42);
+  const dm=new THREE.Object3D();
+  const paperZones=[[-23,-25],[-15,-23],[-4,-25],[4,-24],[16,-25],[24,-24],[-19,-18],[0,-17],[20,-18],[-5,5],[5,12],[-10,18]];
+  for(let i=0;i<42;i++){
+    const zc=paperZones[i%paperZones.length];
+    dm.position.set(zc[0]+rand(-2.2,2.2),0.009+(i%3)*0.001,zc[1]+rand(-2.0,2.0));
+    dm.rotation.set(rand(-0.03,0.03),rand(0,6.28),rand(-0.03,0.03));
+    dm.scale.setScalar(rand(0.85,1.15));
+    dm.updateMatrix();
+    papers.setMatrixAt(i,dm.matrix);
+  }
+  papers.receiveShadow=true; papers.instanceMatrix.needsUpdate=true;
+  scene.add(papers);
+}
+
+// 工业吊装双管荧光灯具（金属灯罩 + 吊杆 + 双发光灯管）
+scene.add(new THREE.HemisphereLight(0x8aa0b8,0x20201c,0.55));
+const lamps=[];
+{
+  const hoodGeo=rbox(1.74,0.10,0.44,0.018);
+  const hoodMat=PM(0x2b3036,0.48,0.72);
+  const reflGeo=new THREE.PlaneGeometry(1.66,0.38); reflGeo.rotateX(Math.PI/2);
+  const reflMat=PM(0xd8dde0,0.25,0.65);
+  const rodGeo=new THREE.CylinderGeometry(0.012,0.012,0.38,6);
+  const tubeGeo=new THREE.CylinderGeometry(0.022,0.022,1.62,10); tubeGeo.rotateZ(Math.PI/2);
+
+  function addLamp(x,z,color,flicker){
+    const L=new THREE.PointLight(color,58,32,2);
+    L.position.set(x,WALL_H-0.55,z); scene.add(L);
+    const fy=WALL_H-0.36;
+    staticMesh(hoodGeo,hoodMat,x,fy+0.05,z,0,0,0,{cast:false,solid:false});
+    staticMesh(reflGeo,reflMat,x,fy-0.002,z,0,0,0,{cast:false,solid:false});
+    [-0.65,0.65].forEach(ox=>staticMesh(rodGeo,hoodMat,x+ox,WALL_H-0.16,z,0,0,0,{cast:false,solid:false}));
+    const bulbMat=new THREE.MeshBasicMaterial({color:0xfff4d8});
+    [-0.10,0.10].forEach(oz=>{
+      const t=new THREE.Mesh(tubeGeo,bulbMat);
+      t.position.set(x,fy-0.03,z+oz); t.matrixAutoUpdate=false; t.updateMatrix(); scene.add(t);
+    });
+    lamps.push({L,bulbMat,base:58,flicker,t:rand(0,10),off:0});
+  }
+  addLamp(-18,10,0xffe0b0,false); addLamp(0,2,0xdfeaff,true); addLamp(18,-8,0xffe0b0,false);
+  addLamp(-8,22,0xdfeaff,false); addLamp(14,18,0xffe0b0,true); addLamp(-5,-12,0xffd9a0,false);
+  addLamp(-20,-24,0xffe8c0,true); addLamp(0,-24,0xdfeaff,false);
+}
+
+// 手电筒（唯一投射阴影的主光源，保证流畅帧率）
+const flash = new THREE.SpotLight(0xfff3dd, 330, 46, 0.5, 0.55, 2);
+flash.castShadow = SETTINGS.quality !== 'low'; flash.shadow.mapSize.set(1024,1024); flash.shadow.bias=-0.0006; flash.shadow.camera.near=0.3;
+flash.position.set(0.15,-0.1,0);
+camera.add(flash);
+const flashTarget = new THREE.Object3D(); flashTarget.position.set(0,0,-10); camera.add(flashTarget);
+flash.target = flashTarget;
+let flashOn = true;
+
+scene.updateMatrixWorld(true);
+
+/* ============ 碰撞系统 ============ */
+function groundAt(x,z,r,feet){
+  let g=0;
+  for(const c of colliders){
+    if(x+r>c.minX&&x-r<c.maxX&&z+r>c.minZ&&z-r<c.maxZ&&c.maxY<=feet+0.51&&c.maxY>g) g=c.maxY;
+  }
+  return g;
+}
+function blockedAt(x,z,r,feet,h){
+  for(const c of colliders){
+    if(x+r>c.minX&&x-r<c.maxX&&z+r>c.minZ&&z-r<c.maxZ&&c.maxY>feet+0.51&&c.minY<feet+h) return true;
+  }
+  return false;
+}
+function moveBody(b,dx,dz,r,h){
+  b.hitX=false; b.hitZ=false;
+  if(!blockedAt(b.x+dx,b.z,r,b.y,h)) b.x+=dx; else b.hitX=true;
+  if(!blockedAt(b.x,b.z+dz,r,b.y,h)) b.z+=dz; else b.hitZ=true;
+}
+function stepVertical(b,dt,r){
+  const g=groundAt(b.x,b.z,r,b.y);
+  b.vy-=22*dt; b.y+=b.vy*dt;
+  if(b.y<=g){ b.y=g; b.vy=0; b.onGround=true; } else b.onGround=false;
+}
+
+/* ============ 玩家状态 ============ */
+const P = {x:0,y:0,z:26,vy:0,vx:0,vz:0,yaw:0,pitch:0,hp:100,onGround:true,crouch:0,lean:0,camY:1.65,bob:0,bobAmp:0,
+  mag:30,res:120,reload:0,fireCd:0,aim:0,kick:0,bloom:0,recoilV:0,recoilH:0,swayX:0,swayY:0,dead:false,deadT:0,hurt:0,stepPhase:0};
+const R_PLAYER=0.35;
+const stats={shots:0,hits:0,kills:0,heads:0,wave:0,time:0};
+const keys={};
+let mouseL=false, mouseR=false, playing=false, paused=false;
+let battery=100;
+
+/* ============ 高精度武器与分指战术手套模型 ============ */
+// 侧面轮廓挤压辅助：pts 为 [前向距离(+为枪口方向), 高度(+为上)]，生成居中对称的倒角几何体
+function extrudeProfile(pts,width,bev){
+  bev=bev===undefined?0.0024:bev;
+  const sh=new THREE.Shape();
+  pts.forEach((p,i)=>{ if(i===0) sh.moveTo(p[0],p[1]); else sh.lineTo(p[0],p[1]); });
+  sh.closePath();
+  const g=new THREE.ExtrudeGeometry(sh,{depth:Math.max(0.002,width-bev*2),bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:8});
+  g.rotateY(Math.PI/2);
+  g.computeBoundingBox();
+  const cx=(g.boundingBox.min.x+g.boundingBox.max.x)/2;
+  g.translate(-cx,0,0);
+  return g;
+}
+
+const OPTIC_Y = 0.090;
+const OPTIC_Z = -0.055;
+const gun = new THREE.Group();
+let gunMagGroup = null;
+camera.add(gun);
+
+{
+  const mAnod = new THREE.MeshStandardMaterial({color:0x1b1d20,roughness:0.36,metalness:0.82,envMapIntensity:0.45});
+  const mSteel = new THREE.MeshStandardMaterial({color:0x2c3035,roughness:0.28,metalness:0.90,envMapIntensity:0.55});
+  const mDark = new THREE.MeshStandardMaterial({color:0x0c0d0f,roughness:0.65,metalness:0.4,envMapIntensity:0.2});
+  const mPoly = new THREE.MeshStandardMaterial({color:0x252722,roughness:0.74,metalness:0.08,envMapIntensity:0.2});
+  const mRub = new THREE.MeshStandardMaterial({color:0x121314,roughness:0.92,metalness:0.02,envMapIntensity:0.1});
+  const mBolt = new THREE.MeshStandardMaterial({color:0x686e74,roughness:0.25,metalness:0.92,envMapIntensity:0.6});
+  const mGlove = new THREE.MeshStandardMaterial({color:0x191b18,roughness:0.85,metalness:0.04,envMapIntensity:0.15});
+  const mLeather = new THREE.MeshStandardMaterial({color:0x101112,roughness:0.62,metalness:0.08,envMapIntensity:0.2});
+  const mKnuckle = new THREE.MeshStandardMaterial({color:0x232628,roughness:0.38,metalness:0.35,envMapIntensity:0.3});
+  const mSleeve = new THREE.MeshStandardMaterial({color:0x263128,roughness:0.92,metalness:0.02,envMapIntensity:0.12});
+
+  const addG=(parent,geo,mat,x,y,z,rx,ry,rz)=>{
+    const m=new THREE.Mesh(geo,mat);
+    if(x||y||z) m.position.set(x||0,y||0,z||0);
+    if(rx) m.rotation.x=rx; if(ry) m.rotation.y=ry; if(rz) m.rotation.z=rz;
+    parent.add(m); return m;
+  };
+
+  // 1. 上下机匣（带倒角、斜弹匣井、扳机护圈座）
+  const upperGeo=extrudeProfile([
+    [-0.115,0.002],[0.150,0.002],[0.156,0.012],[0.156,0.040],
+    [-0.085,0.040],[-0.105,0.028],[-0.118,0.015]
+  ],0.044,0.0028);
+  addG(gun,upperGeo,mAnod,0,0,0);
+
+  const lowerGeo=extrudeProfile([
+    [-0.112,0.003],[-0.095,-0.024],[-0.045,-0.028],[0.032,-0.026],
+    [0.056,-0.062],[0.132,-0.054],[0.144,0.003]
+  ],0.042,0.0025);
+  addG(gun,lowerGeo,mAnod,0,0,0);
+
+  // 扳机护圈与弧形扳机
+  const tgGeo=extrudeProfile([
+    [-0.025,-0.024],[0.052,-0.024],[0.056,-0.052],[-0.018,-0.052],
+    [-0.015,-0.046],[0.048,-0.046],[0.046,-0.030],[-0.022,-0.030]
+  ],0.016,0.0012);
+  addG(gun,tgGeo,mAnod,0,0,0);
+  const trigGeo=extrudeProfile([[0.008,-0.024],[0.016,-0.024],[0.023,-0.044],[0.016,-0.047],[0.011,-0.036]],0.007,0.0008);
+  addG(gun,trigGeo,mSteel,0,0,0);
+
+  // 抛壳窗、防尘盖、弹壳偏转块、辅助推机柄、拉机柄、快慢机与空仓挂机钮
+  addG(gun,rbox(0.005,0.018,0.072,0.0015),mBolt,0.0215,0.020,-0.035);
+  addG(gun,rbox(0.007,0.007,0.074,0.0015),mAnod,0.023,0.009,-0.035,0,0,-0.25);
+  addG(gun,rbox(0.013,0.017,0.022,0.003),mAnod,0.024,0.021,0.012,0,0.28,0);
+  addG(gun,new THREE.CylinderGeometry(0.006,0.006,0.026,10),mSteel,0.022,0.018,0.055,1.35,0.32,0);
+  addG(gun,rbox(0.048,0.010,0.026,0.0025),mSteel,0,0.034,0.108); // T型拉机柄
+  addG(gun,rbox(0.006,0.020,0.010,0.0015),mSteel,-0.023,0.004,-0.032); // 枪栓释放钮
+  addG(gun,rbox(0.007,0.007,0.022,0.0015),mSteel,-0.023,-0.012,0.045,0.4,0,0); // 快慢机拨杆
+
+  // 2. 符合人体工学的斜握把
+  const gripGeo=extrudeProfile([
+    [-0.088,-0.022],[-0.034,-0.024],[-0.056,-0.122],[-0.112,-0.116],[-0.102,-0.055]
+  ],0.033,0.004);
+  addG(gun,gripGeo,mPoly,0,0,0);
+
+  // 3. 弧形 30 发聚合物弹匣（换弹时独立抽插动画）
+  gunMagGroup = new THREE.Group();
+  gun.add(gunMagGroup);
+  const magGeo=extrudeProfile([
+    [0.060,-0.015],[0.128,-0.015],[0.144,-0.105],[0.170,-0.188],
+    [0.102,-0.204],[0.078,-0.116]
+  ],0.027,0.0028);
+  addG(gunMagGroup,magGeo,mPoly,0,0,0);
+  // 弹匣防滑筋条与底板
+  for(let i=0;i<4;i++){
+    addG(gunMagGroup,rbox(0.030,0.012,0.054,0.002),mAnod,0,-0.085-i*0.026,-0.108-i*0.008,-0.24,0,0);
+  }
+  addG(gunMagGroup,rbox(0.031,0.012,0.074,0.0025),mRub,0,-0.197,-0.136,-0.24,0,0);
+
+  // 4. 八角战术护木 + 散热孔阵列 + 内部枪管导气管 + 枪口制退器
+  const hgGeo=new THREE.CylinderGeometry(0.027,0.027,0.295,8);
+  hgGeo.rotateX(Math.PI/2); hgGeo.rotateZ(Math.PI/8);
+  addG(gun,hgGeo,mAnod,0,0.015,-0.302);
+  // 护木散热槽（InstancedMesh 两侧与斜上方）
+  {
+    const slotGeo=rbox(0.005,0.008,0.026,0.0015);
+    const slots=new THREE.InstancedMesh(slotGeo,mDark,28);
+    const dm=new THREE.Object3D(); let si=0;
+    for(let row=0;row<7;row++){
+      const z=-0.185-row*0.036;
+      [-1,1].forEach(side=>{
+        dm.position.set(side*0.0252,0.015,z); dm.rotation.set(0,0,0); dm.updateMatrix(); slots.setMatrixAt(si++,dm.matrix);
+        dm.position.set(side*0.0185,0.032,z); dm.rotation.set(0,0,-side*0.78); dm.updateMatrix(); slots.setMatrixAt(si++,dm.matrix);
+      });
+    }
+    slots.instanceMatrix.needsUpdate=true; gun.add(slots);
+  }
+  // 枪管、导气箍、导气管与三室开槽制退器
+  addG(gun,new THREE.CylinderGeometry(0.0095,0.0105,0.44,14),mSteel,0,0.016,-0.46,Math.PI/2,0,0);
+  addG(gun,rbox(0.018,0.026,0.032,0.003),mSteel,0,0.020,-0.42);
+  addG(gun,new THREE.CylinderGeometry(0.0025,0.0025,0.26,6),mBolt,0,0.030,-0.28,Math.PI/2,0,0);
+  addG(gun,new THREE.CylinderGeometry(0.0135,0.0135,0.068,14),mSteel,0,0.016,-0.705,Math.PI/2,0,0);
+  for(let i=0;i<3;i++) addG(gun,rbox(0.029,0.008,0.010,0.001),mDark,0,0.016,-0.685-i*0.018);
+  addG(gun,new THREE.CylinderGeometry(0.0075,0.0075,0.012,10),mDark,0,0.016,-0.736,Math.PI/2,0,0);
+
+  // 右侧战术枪灯模块
+  addG(gun,new THREE.CylinderGeometry(0.012,0.012,0.095,12),mAnod,0.033,0.016,-0.38,Math.PI/2,0,0);
+  addG(gun,new THREE.CylinderGeometry(0.0145,0.0125,0.028,12),mSteel,0.033,0.016,-0.438,Math.PI/2,0,0);
+  addG(gun,rbox(0.016,0.014,0.032,0.002),mAnod,0.023,0.016,-0.37);
+
+  // 5. 全长皮卡汀尼导轨齿（InstancedMesh 34 齿）+ 折叠机械准星照门
+  addG(gun,rbox(0.021,0.006,0.54,0.001),mAnod,0,0.041,-0.175);
+  {
+    const tGeo=rbox(0.0215,0.0042,0.0052,0.0008);
+    const teeth=new THREE.InstancedMesh(tGeo,mSteel,36);
+    const dm=new THREE.Object3D();
+    for(let i=0;i<36;i++){
+      dm.position.set(0,0.0455,0.088-i*0.0145); dm.updateMatrix(); teeth.setMatrixAt(i,dm.matrix);
+    }
+    teeth.instanceMatrix.needsUpdate=true; gun.add(teeth);
+  }
+  // 折叠倒下的前后备用机械瞄具（不遮挡红点视野）
+  addG(gun,rbox(0.024,0.009,0.042,0.002),mSteel,0,0.050,0.068);
+  addG(gun,rbox(0.024,0.009,0.042,0.002),mSteel,0,0.050,-0.422);
+
+  // 6. 可伸缩战术枪托（缓冲管 + 锁紧环 + 斜贴腮托体 + 橡胶托底板）
+  addG(gun,new THREE.CylinderGeometry(0.0155,0.0155,0.22,14),mAnod,0,0.018,0.21,Math.PI/2,0,0);
+  addG(gun,new THREE.CylinderGeometry(0.019,0.019,0.018,12),mSteel,0,0.018,0.118,Math.PI/2,0,0);
+  const stockGeo=extrudeProfile([
+    [-0.175,0.036],[-0.335,0.036],[-0.342,-0.082],[-0.312,-0.082],[-0.250,-0.012],[-0.175,-0.006]
+  ],0.040,0.004);
+  addG(gun,stockGeo,mPoly,0,0,0);
+  addG(gun,rbox(0.043,0.122,0.016,0.004),mRub,0,-0.023,0.346);
+
+  // 7. 全息/反射式红点瞄准镜（中心严格在 (0, OPTIC_Y, OPTIC_Z)，消光防眩涂装 + 超低反光镜片）
+  const mOptic = new THREE.MeshStandardMaterial({color:0x141618,roughness:0.82,metalness:0.18,envMapIntensity:0.05});
+  addG(gun,rbox(0.032,0.018,0.078,0.003),mOptic,0,0.055,OPTIC_Z); // 快拆底座
+  addG(gun,new THREE.CylinderGeometry(0.005,0.005,0.008,10),mOptic,0.019,0.055,OPTIC_Z-0.015,0,0,Math.PI/2);
+  // 瞄准镜中空消光防护外罩（上下左右框围成通透视窗，消除内壁高光眩光）
+  addG(gun,rbox(0.042,0.006,0.072,0.002),mOptic,0,OPTIC_Y+0.022,OPTIC_Z);
+  addG(gun,rbox(0.042,0.008,0.074,0.002),mOptic,0,OPTIC_Y-0.021,OPTIC_Z);
+  addG(gun,rbox(0.0055,0.044,0.070,0.002),mOptic,-0.0185,OPTIC_Y,OPTIC_Z);
+  addG(gun,rbox(0.0055,0.044,0.070,0.002),mOptic,0.0185,OPTIC_Y,OPTIC_Z);
+  addG(gun,new THREE.CylinderGeometry(0.006,0.006,0.006,10),mOptic,0.022,OPTIC_Y,OPTIC_Z+0.005,0,0,Math.PI/2);
+  addG(gun,new THREE.CylinderGeometry(0.006,0.006,0.006,10),mOptic,0,OPTIC_Y+0.026,OPTIC_Z+0.005);
+  // 无环境反射眩光的极低透光镀膜镜片 + 清晰柔和红点分划
+  const lensMat=new THREE.MeshBasicMaterial({color:0x0c181a,transparent:true,opacity:0.035,depthWrite:false,fog:false});
+  addG(gun,new THREE.PlaneGeometry(0.032,0.036),lensMat,0,OPTIC_Y,OPTIC_Z-0.012);
+  const retC=document.createElement('canvas'); retC.width=retC.height=128;
+  { const g=retC.getContext('2d');
+    g.strokeStyle='rgba(235,34,34,.78)'; g.lineWidth=4;
+    g.beginPath(); g.arc(64,64,34,0,Math.PI*2); g.stroke();
+    [0,Math.PI/2,Math.PI,Math.PI*1.5].forEach(a=>{ g.beginPath(); g.moveTo(64+Math.cos(a)*27,64+Math.sin(a)*27); g.lineTo(64+Math.cos(a)*41,64+Math.sin(a)*41); g.stroke(); });
+    g.fillStyle='rgba(255,40,40,.92)'; g.beginPath(); g.arc(64,64,5,0,Math.PI*2); g.fill();
+    const gr=g.createRadialGradient(64,64,0,64,64,12); gr.addColorStop(0,'rgba(255,60,60,.22)'); gr.addColorStop(1,'rgba(255,0,0,0)');
+    g.fillStyle=gr; g.fillRect(0,0,128,128); }
+  const retMat=new THREE.MeshBasicMaterial({map:toTex(retC,true),transparent:true,opacity:0.88,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
+  addG(gun,new THREE.PlaneGeometry(0.014,0.014),retMat,0,OPTIC_Y,OPTIC_Z-0.011);
+
+  // 8. 写实战术手套与五根分节手指 + 褶皱作战服袖子
+  function addFinger(parent,basePos,rotEuler,r,lens,bends){
+    const root=new THREE.Group();
+    root.position.set(basePos[0],basePos[1],basePos[2]);
+    root.rotation.set(rotEuler[0],rotEuler[1],rotEuler[2]);
+    parent.add(root);
+    let cur=root;
+    for(let i=0;i<lens.length;i++){
+      const j=new THREE.Group();
+      j.rotation.x=bends[i]||0;
+      cur.add(j);
+      const l=lens[i], rr=r*(1-i*0.09);
+      const seg=new THREE.Mesh(new THREE.CapsuleGeometry(rr,Math.max(0.004,l-rr*1.4),5,8), i===lens.length-1?mLeather:mGlove);
+      seg.position.set(0,0,-l/2); seg.rotation.x=Math.PI/2;
+      j.add(seg);
+      // 指关节护垫
+      if(i===0){
+        const pad=new THREE.Mesh(rbox(rr*1.7,rr*0.7,rr*1.6,0.002),mKnuckle);
+        pad.position.set(0,rr*0.85,-l*0.25); j.add(pad);
+      }
+      const next=new THREE.Group(); next.position.set(0,0,-l*0.92);
+      j.add(next); cur=next;
+    }
+    return root;
+  }
+  function makeSleeveGeo(len,r0,r1){
+    const pts=[]; const N=18;
+    for(let i=0;i<=N;i++){
+      const t=i/N;
+      const wrinkle=Math.sin(t*24)*0.0022+Math.cos(t*13)*0.0015;
+      pts.push(new THREE.Vector2(lerp(r0,r1,t)+wrinkle, t*len));
+    }
+    const g=new THREE.LatheGeometry(pts,14);
+    g.rotateX(Math.PI/2); // 沿 +Z 延伸向手肘
+    return g;
+  }
+
+  // 右手（握持斜握把，食指自然伸入扳机护圈搭在扳机上）
+  {
+    const rh=new THREE.Group();
+    rh.position.set(0.018,-0.072,0.072);
+    gun.add(rh);
+    const palm=addG(rh,rbox(0.032,0.074,0.076,0.012),mGlove,0.006,0.002,0.010,0.22,-0.12,0.08);
+    addG(palm,rbox(0.012,0.062,0.024,0.005),mKnuckle,0.015,0.006,-0.024); // 硬壳护具
+    // 食指搭向扳机
+    addFinger(rh,[0.010,0.034,-0.022],[0.06,0.28,0],0.0072,[0.030,0.022,0.017],[0.18,0.52,0.35]);
+    // 中指、无名指、小指环抱握把前缘
+    addFinger(rh,[0.010,0.014,-0.020],[0.12,1.25,0.1],0.0074,[0.030,0.022,0.016],[0.45,1.05,0.85]);
+    addFinger(rh,[0.010,-0.006,-0.016],[0.14,1.28,0.1],0.0070,[0.028,0.020,0.015],[0.48,1.08,0.85]);
+    addFinger(rh,[0.009,-0.025,-0.012],[0.16,1.30,0.1],0.0064,[0.024,0.017,0.014],[0.50,1.05,0.82]);
+    // 拇指绕向握把左侧
+    addFinger(rh,[-0.014,0.026,-0.002],[-0.15,-0.85,-0.4],0.0080,[0.028,0.022],[0.35,0.55]);
+    // 右手腕魔术贴袖口与褶皱袖管
+    addG(rh,new THREE.CylinderGeometry(0.034,0.036,0.028,12),mLeather,0.016,-0.010,0.055,1.32,0,-0.22);
+    addG(rh,makeSleeveGeo(0.38,0.036,0.052),mSleeve,0.018,-0.014,0.062,-0.24,0.22,0);
+  }
+
+  // 左手（C-Clamp 战术握姿托住八角护木，左手腕带战术手表）
+  {
+    const lh=new THREE.Group();
+    lh.position.set(-0.024,-0.010,-0.275);
+    gun.add(lh);
+    const palm=addG(lh,rbox(0.030,0.068,0.078,0.012),mGlove,-0.004,-0.004,0.010,0.12,0.18,-0.55);
+    addG(palm,rbox(0.012,0.058,0.024,0.005),mKnuckle,-0.015,0.005,-0.018);
+    // 拇指扣压护木左上方导轨侧
+    addFinger(lh,[-0.006,0.034,-0.005],[-0.20,-0.55,0.35],0.0080,[0.030,0.023],[0.38,0.45]);
+    // 四指从护木下方包绕至右侧
+    [0,1,2,3].forEach(i=>{
+      const dz=-0.028+i*0.019, r=0.0073-i*0.0003;
+      addFinger(lh,[0.002,-0.024,dz],[-0.08,-1.48,-0.25],r,[0.029,0.021,0.016],[0.42,0.95,0.78]);
+    });
+    // 左腕战术表与褶皱袖管
+    const wrist=new THREE.Group(); wrist.position.set(-0.022,-0.032,0.056); wrist.rotation.set(0.32,-0.22,0); lh.add(wrist);
+    addG(wrist,new THREE.CylinderGeometry(0.033,0.035,0.024,12),mLeather,0,0,0,Math.PI/2,0,0);
+    addG(wrist,new THREE.CylinderGeometry(0.016,0.016,0.009,14),mSteel,-0.014,0.028,0.004,0.2,0,0.4); // 表壳
+    addG(wrist,new THREE.CircleGeometry(0.012,12),PM(0x0a1512,0.2,0.1,{emissive:0x143828,emissiveIntensity:0.5}),-0.016,0.033,0.004,-1.35,0,0.4);
+    addG(wrist,makeSleeveGeo(0.44,0.036,0.054),mSleeve,0,0,0.010,0,0,0);
+  }
+
+  gun.position.set(0.2,-0.2,-0.38);
+}
+
+// 枪口星芒火光贴图（玩家与敌人共用）
+const flashCanvas=document.createElement('canvas'); flashCanvas.width=flashCanvas.height=128;
+{ const g=flashCanvas.getContext('2d'); const gr=g.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,230,1)'); gr.addColorStop(.25,'rgba(255,200,100,.85)'); gr.addColorStop(1,'rgba(255,120,20,0)');
+  g.fillStyle=gr; g.fillRect(0,0,128,128);
+  g.strokeStyle='rgba(255,230,160,.9)'; g.lineWidth=3; for(let i=0;i<6;i++){ const a=i*Math.PI/3+0.3; g.beginPath(); g.moveTo(64,64); g.lineTo(64+Math.cos(a)*62,64+Math.sin(a)*62); g.stroke(); } }
+const muzzleTex = new THREE.CanvasTexture(flashCanvas);
+
+// 敌人手持写实步枪（+Z 朝向枪口，原点在右手握把处，带可独立抽插弹匣与往复枪机）
+let enemyGunBodyProto = null, enemyGunMagGeo = null, enemyGunBoltGeo = null;
+function buildEnemyRifle(){
+  const m1=PM(0x181a1d,0.42,0.78), m2=PM(0x282a25,0.75,0.1), mBoltE=PM(0x72787e,0.28,0.9);
+  if(!enemyGunBodyProto){
+    const g=new THREE.Group();
+    const add=(geo,mat,x,y,z,rx)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); if(rx) m.rotation.x=rx; m.castShadow=true; g.add(m); };
+    add(rbox(0.044,0.075,0.26,0.006),m1,0,0.05,0.08);       // 机匣
+    add(rbox(0.042,0.052,0.26,0.008),m2,0,0.052,0.32);      // 护木
+    add(new THREE.CylinderGeometry(0.009,0.009,0.28,8),m1,0,0.055,0.52,Math.PI/2); // 枪管
+    add(new THREE.CylinderGeometry(0.013,0.013,0.05,8),m1,0,0.055,0.66,Math.PI/2); // 制退器
+    add(rbox(0.036,0.085,0.19,0.008),m2,0,0.035,-0.14);     // 枪托
+    add(rbox(0.030,0.095,0.042,0.006),m2,0,-0.02,0.0,-0.25);// 握把
+    add(rbox(0.034,0.036,0.065,0.005),m1,0,0.105,0.08);     // 红点镜
+    enemyGunBodyProto=g;
+    enemyGunMagGeo=rbox(0.026,0.155,0.062,0.006);
+    enemyGunBoltGeo=rbox(0.008,0.018,0.065,0.002);
+  }
+  const inst=enemyGunBodyProto.clone(true);
+  inst.rotation.order='YXZ';
+  const mag=new THREE.Mesh(enemyGunMagGeo,m1);
+  mag.position.set(0,-0.055,0.13); mag.rotation.x=0.22; mag.castShadow=true;
+  inst.add(mag);
+  const bolt=new THREE.Mesh(enemyGunBoltGeo,mBoltE);
+  bolt.position.set(-0.021,0.060,0.10);
+  inst.add(bolt);
+  const fl=new THREE.Sprite(new THREE.SpriteMaterial({map:muzzleTex,blending:THREE.AdditiveBlending,transparent:true,opacity:0,depthWrite:false,fog:false}));
+  fl.position.set(0,0.055,0.73); fl.scale.set(0.38,0.38,0.38);
+  inst.add(fl);
+  inst.userData={flash:fl, mag:mag, bolt:bolt};
+  return inst;
+}
+
+// 玩家枪口火光
+const muzzleSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:muzzleTex,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false}));
+muzzleSprite.position.set(0,0.016,-0.77); muzzleSprite.scale.set(0.4,0.4,0.4); muzzleSprite.material.opacity=0; gun.add(muzzleSprite);
+const muzzleLight=new THREE.PointLight(0xffaa55,0,14,2); muzzleLight.position.set(0,0.05,-0.9); gun.add(muzzleLight);
+let muzzleT=0;
+
+// 旋转抛射黄铜弹壳池（玩家与敌人开火时同步抛壳）
+const shells=[]; let shellI=0;
+{
+  const sGeo=new THREE.CylinderGeometry(0.0045,0.005,0.024,7); sGeo.rotateX(Math.PI/2);
+  const sMat=PM(0xd4a448,0.28,0.88);
+  for(let i=0;i<36;i++){
+    const m=new THREE.Mesh(sGeo,sMat); m.visible=false; scene.add(m);
+    shells.push({m,v:new THREE.Vector3(),rv:new THREE.Vector3(),life:0,floorY:0});
+  }
+}
+function spawnShell(pos,vel,floorY){
+  const s=shells[shellI++%shells.length];
+  s.m.visible=true; s.m.position.copy(pos);
+  s.v.copy(vel);
+  s.rv.set(rand(-22,22),rand(-22,22),rand(-22,22));
+  s.life=1.1; s.floorY=(floorY||0)+0.01;
+}
+
+/* ============ 特效对象池（火花、弹孔、曳光弹、地面血泊） ============ */
+const sparks=[];
+{ const geo=new THREE.BoxGeometry(0.024,0.024,0.024);
+  for(let i=0;i<72;i++){ const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffb050,fog:false})); m.visible=false; scene.add(m); sparks.push({m,v:new THREE.Vector3(),life:0}); } }
+let sparkI=0;
+function spawnSparks(p,n,color,n2){
+  for(let i=0;i<n;i++){
+    const s=sparks[sparkI++%sparks.length];
+    s.m.visible=true; s.m.position.copy(p); s.m.material.color.setHex(color||0xffb050);
+    s.v.set(rand(-1,1),rand(0.2,1.4),rand(-1,1)).multiplyScalar(n2||3); s.life=rand(0.25,0.6);
+  }
+}
+const holes=[]; let holeI=0;
+{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d');
+  const gr=g.createRadialGradient(32,32,0,32,32,30); gr.addColorStop(0,'rgba(0,0,0,.95)'); gr.addColorStop(.35,'rgba(18,15,12,.82)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=gr; g.fillRect(0,0,64,64);
+  const tx=new THREE.CanvasTexture(c);
+  const geo=new THREE.PlaneGeometry(0.13,0.13);
+  for(let i=0;i<80;i++){ const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,fog:true})); m.visible=false; scene.add(m); holes.push(m); } }
+function addHole(p,n){
+  const m=holes[holeI++%holes.length]; m.visible=true;
+  m.position.copy(p).addScaledVector(n,0.012); m.lookAt(p.clone().add(n)); m.rotation.z=Math.random()*6.28;
+}
+const tracers=[];
+{ for(let i=0;i<24;i++){ const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-1)]);
+    const l=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffe9a0,transparent:true,opacity:0.8,fog:false})); l.visible=false; l.frustumCulled=false; scene.add(l); tracers.push({l,life:0}); } }
+let tracerI=0;
+function addTracer(a,b){
+  const t=tracers[tracerI++%tracers.length]; t.life=0.07; t.l.visible=true;
+  const pos=t.l.geometry.attributes.position; pos.setXYZ(0,a.x,a.y,a.z); pos.setXYZ(1,b.x,b.y,b.z); pos.needsUpdate=true;
+}
+
+// 倒地扩展血泊贴花
+const bloodPools=[]; let bloodI=0;
+{
+  const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d');
+  const gr=g.createRadialGradient(64,64,6,64,64,58);
+  gr.addColorStop(0,'rgba(72,4,6,.94)'); gr.addColorStop(0.6,'rgba(52,3,5,.82)'); gr.addColorStop(1,'rgba(35,0,0,0)');
+  g.fillStyle=gr;
+  g.beginPath();
+  for(let i=0;i<24;i++){ const a=i/24*Math.PI*2, r=48+Math.sin(i*3.7)*8+Math.cos(i*2.1)*6; const x=64+Math.cos(a)*r, y=64+Math.sin(a)*r; if(i===0) g.moveTo(x,y); else g.lineTo(x,y); }
+  g.closePath(); g.fill();
+  const bMat=new THREE.MeshStandardMaterial({map:toTex(c,true),roughness:0.12,metalness:0.05,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,envMapIntensity:0.6});
+  const bGeo=new THREE.PlaneGeometry(1,1); bGeo.rotateX(-Math.PI/2);
+  for(let i=0;i<24;i++){
+    const m=new THREE.Mesh(bGeo,bMat); m.visible=false; scene.add(m);
+    bloodPools.push({m,s:0.05,target:0.9});
+  }
+}
+function addBloodPool(x,y,z){
+  const b=bloodPools[bloodI++%bloodPools.length];
+  b.m.visible=true; b.s=0.08; b.target=rand(0.75,1.05);
+  b.m.position.set(x,y+0.010,z); b.m.rotation.y=rand(0,6.28); b.m.scale.set(b.s,1,b.s);
+}
+function clearBloodPools(){ bloodPools.forEach(b=>{ b.m.visible=false; }); }
+
+/* ============ 人物模型加载（Mixamo 骨骼动画 + 真人三维扫描面部 + 程序化写实回退） ============ */
+const SOLDIER_URL = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/Soldier.glb';
+const HEAD_BASE   = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/LeePerrySmith/';
+const HEAD_URL    = HEAD_BASE + 'LeePerrySmith.glb';
+const HEAD_COL_URL= HEAD_BASE + 'Map-COL.jpg';
+const HEAD_NRM_URL= HEAD_BASE + 'Infinite-Level_02_Tangent_SmoothUV.jpg';
+
+let USE_FALLBACK = !!HASH.fallback;
+let assetsReady = false;
+let soldierTemplate = null;
+let soldierClips = {};
+// Soldier.glb 默认朝向 -Z，默认校准 yawOff = Math.PI 使模型在 group 空间严格面朝 +Z
+let soldierCalib = {scale:0.98, yOff:0, yawOff:Math.PI};
+let scanHeadGeo = null;
+let scanHeadMats = [];
+
+const SKIN_TONES = [0xf2dfd3, 0xd9b8a0, 0x9c7a62];
+const CAP_COLORS = [0x1c2126, 0x262d24, 0x26221e, 0x171b24];
+const CLOTH_COLORS = [0x22272c, 0x262d25, 0x2d2722, 0x1c2330];
+
+// GLTFLoader 会将 "mixamorig:Head" 净化为 "mixamorigHead"，统一剥离前缀精确匹配所有骨骼
+function boneKey(o){
+  return (o && o.name ? o.name : '').replace(/^mixamorig[:_]?/, '');
+}
+function wrapAng(a){
+  while(a > Math.PI) a -= Math.PI*2;
+  while(a < -Math.PI) a += Math.PI*2;
+  return a;
+}
+
+// 裁剪扫描胸像的裸露双肩，仅保留完整头颅、五官、耳朵、下颌与上颈部，并缩放至真实人头尺寸(约23.5cm)
+function prepareScannedHeadGeo(rawGeo){
+  const geo = rawGeo.clone();
+  const pos = geo.attributes.position;
+  if(geo.index){
+    const idx = geo.index.array;
+    const kept = [];
+    for(let i=0;i<idx.length;i+=3){
+      const a=idx[i], b=idx[i+1], c=idx[i+2];
+      const maxY=Math.max(pos.getY(a),pos.getY(b),pos.getY(c));
+      if(maxY > -1.32) kept.push(a,b,c);
+    }
+    geo.setIndex(kept);
+  }
+  for(let i=0;i<pos.count;i++){
+    let x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+    if(y < -0.72){
+      const k=clamp((y - (-1.45))/0.73, 0.50, 1.0);
+      x = -0.08 + (x + 0.08)*k;
+      z = -0.28 + (z + 0.28)*k;
+    }
+    // 原点置于颅底颈枢轴(y_orig=-0.85)，缩放 0.050 -> 下巴到头顶约 0.23m，面朝 +Z
+    pos.setXYZ(i, (x + 0.08)*0.050, (y + 0.85)*0.050, (z + 0.20)*0.050);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  try { if(geo.attributes.uv && geo.index) geo.computeTangents(); } catch(e){}
+  return geo;
+}
+
+// 在对称 TPose / 绑定姿态下校准 Soldier 身高与双脚中轴前向（避免 Idle 侧身站姿造成偏角）
+function calibrateSoldier(gltf){
+  soldierTemplate = gltf.scene;
+  soldierTemplate.traverse(o=>{
+    if(o.isSkinnedMesh || o.isMesh){
+      o.castShadow = true;
+      o.receiveShadow = true;
+      o.frustumCulled = false;
+      if(o.name === 'vanguard_visor') o.visible = false;
+    }
+  });
+  gltf.animations.forEach(c=>{ soldierClips[c.name] = c; });
+
+  const test = SkeletonUtils.clone(soldierTemplate);
+  const wrap = new THREE.Group(); wrap.add(test);
+  scene.add(wrap);
+  if(soldierClips.TPose){
+    const mx = new THREE.AnimationMixer(test);
+    mx.clipAction(soldierClips.TPose).play();
+    mx.update(0);
+  }
+  wrap.updateMatrixWorld(true);
+
+  let headTop=null, lFoot=null, lToe=null, rFoot=null, rToe=null;
+  test.traverse(b=>{
+    const k = boneKey(b);
+    if(k==='HeadTop_End') headTop=b;
+    else if(k==='LeftFoot') lFoot=b;
+    else if(k==='LeftToe_End' || (!lToe && k==='LeftToeBase')) lToe=b;
+    else if(k==='RightFoot') rFoot=b;
+    else if(k==='RightToe_End' || (!rToe && k==='RightToeBase')) rToe=b;
+  });
+  const pTop=new THREE.Vector3(), pLF=new THREE.Vector3(), pLT=new THREE.Vector3(), pRF=new THREE.Vector3(), pRT=new THREE.Vector3();
+  if(headTop){
+    headTop.getWorldPosition(pTop);
+    if(pTop.y > 0.5) soldierCalib.scale = clamp(1.79 / pTop.y, 0.5, 2.0);
+  }
+  // 取左右双脚平均前向，抵消单脚自然外八字角，确保行走与面朝方向 100% 重合
+  let fx=0, fz=0;
+  if(lFoot && lToe){ lFoot.getWorldPosition(pLF); lToe.getWorldPosition(pLT); fx += (pLT.x - pLF.x); fz += (pLT.z - pLF.z); }
+  if(rFoot && rToe){ rFoot.getWorldPosition(pRF); rToe.getWorldPosition(pRT); fx += (pRT.x - pRF.x); fz += (pRT.z - pRF.z); }
+  if(Math.hypot(fx,fz) > 0.001) soldierCalib.yawOff = -Math.atan2(fx, fz);
+  scene.remove(wrap);
+}
+
+function finishLoading(failed){
+  if(assetsReady) return;
+  if(failed || !soldierTemplate || !scanHeadGeo || !scanHeadMats.length) USE_FALLBACK = true;
+  assetsReady = true;
+  const btn = $('startBtn');
+  btn.disabled = false;
+  btn.textContent = '新游戏';
+  $('loadinfo').textContent = USE_FALLBACK
+    ? '高精度模型加载失败，已使用简化人物'
+    : '真人面部扫描与骨骼动画模型已就绪';
+  if(typeof refreshMenuSaveInfo === 'function') refreshMenuSaveInfo();
+  if(HASH.autostart){
+    if(typeof hideAllScreens === 'function') hideAllScreens();
+    const sv = (HASH.loadsave && typeof readLocalSave === 'function') ? readLocalSave() : null;
+    beginGame(sv);
+    if(HASH.selftest && typeof scheduleSelfTest === 'function') scheduleSelfTest();
+  }
+}
+
+if(USE_FALLBACK){
+  setTimeout(()=>finishLoading(true), 50);
+} else {
+  const mgr = new THREE.LoadingManager();
+  let hadErr = false;
+  mgr.onProgress = (url, loaded, total)=>{
+    if(assetsReady) return;
+    const pct = total ? Math.min(99, Math.round(loaded/total*100)) : 50;
+    $('startBtn').textContent = '正在加载人物模型 ' + pct + '%';
+    $('loadinfo').textContent = '正在加载骨骼与三维扫描五官资源 (' + loaded + '/' + total + ')…';
+  };
+  mgr.onError = ()=>{ hadErr = true; };
+  const gltfLoader = new GLTFLoader(mgr);
+  const texLoader = new THREE.TextureLoader(mgr);
+  const loadTimer = setTimeout(()=>{ if(!assetsReady) finishLoading(true); }, 22000);
+
+  Promise.all([
+    gltfLoader.loadAsync(SOLDIER_URL),
+    gltfLoader.loadAsync(HEAD_URL),
+    texLoader.loadAsync(HEAD_COL_URL),
+    texLoader.loadAsync(HEAD_NRM_URL)
+  ]).then(([sGltf, hGltf, colTex, nrmTex])=>{
+    clearTimeout(loadTimer);
+    colTex.colorSpace = THREE.SRGBColorSpace;
+    colTex.anisotropy = 8;
+    nrmTex.anisotropy = 8;
+
+    calibrateSoldier(sGltf);
+
+    let hMesh = null;
+    hGltf.scene.traverse(o=>{ if(o.isMesh && (o.name==='LeePerrySmith' || !hMesh)) hMesh = o; });
+    if(!hMesh) throw new Error('Head mesh missing');
+    scanHeadGeo = prepareScannedHeadGeo(hMesh.geometry);
+
+    scanHeadMats = SKIN_TONES.map(hex=>new THREE.MeshStandardMaterial({
+      map: colTex,
+      normalMap: nrmTex,
+      normalScale: new THREE.Vector2(0.88, 0.88),
+      color: hex,
+      roughness: 0.58,
+      metalness: 0.02,
+      envMapIntensity: ENVI
+    }));
+    finishLoading(hadErr);
+  }).catch(err=>{
+    clearTimeout(loadTimer);
+    console.warn('Model load fallback:', err);
+    finishLoading(true);
+  });
+}
+
+/* ============ 帽子、护颈与程序化写实五官 ============ */
+function addHeadGear(headRoot, capColor, beanie){
+  const capMat = PM(capColor, 0.88, 0.03);
+  const neckMat = PM(0x141618, 0.92, 0.02);
+  const gaiter = new THREE.Mesh(new THREE.CylinderGeometry(0.064,0.078,0.088,16), neckMat);
+  gaiter.position.set(0,-0.020,-0.008); gaiter.rotation.x=0.12; gaiter.castShadow=true;
+  headRoot.add(gaiter);
+  const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.064,0.011,8,16), neckMat);
+  collarRing.position.set(0,0.016,-0.006); collarRing.rotation.x=Math.PI/2+0.16;
+  headRoot.add(collarRing);
+
+  if(beanie){
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.097,18,12,0,Math.PI*2,0,Math.PI*0.50), capMat);
+    dome.scale.set(0.97,0.96,1.06); dome.position.set(0,0.156,0.002); dome.rotation.x=-0.10; dome.castShadow=true;
+    headRoot.add(dome);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.093,0.014,8,20), capMat);
+    cuff.scale.set(0.97,1.06,1); cuff.position.set(0,0.162,0.003); cuff.rotation.x=Math.PI/2-0.10;
+    headRoot.add(cuff);
+  } else {
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.097,18,12,0,Math.PI*2,0,Math.PI*0.52), capMat);
+    dome.scale.set(0.97,0.95,1.07); dome.position.set(0,0.152,0.003); dome.rotation.x=0.04; dome.castShadow=true;
+    headRoot.add(dome);
+    const visorSh = new THREE.Shape();
+    visorSh.moveTo(-0.078,0);
+    visorSh.quadraticCurveTo(-0.072,0.082,0,0.088);
+    visorSh.quadraticCurveTo(0.072,0.082,0.078,0);
+    visorSh.quadraticCurveTo(0,0.018,-0.078,0);
+    const visorG = new THREE.ExtrudeGeometry(visorSh,{depth:0.006,bevelEnabled:true,bevelThickness:0.002,bevelSize:0.002,bevelSegments:1,curveSegments:10});
+    visorG.rotateX(Math.PI/2);
+    const vp=visorG.attributes.position;
+    for(let i=0;i<vp.count;i++){ const vx=vp.getX(i); vp.setY(i, vp.getY(i) - vx*vx*2.6); }
+    vp.needsUpdate=true; visorG.computeVertexNormals();
+    const visor = new THREE.Mesh(visorG, capMat);
+    visor.position.set(0,0.160,0.082); visor.rotation.x=0.16; visor.castShadow=true;
+    headRoot.add(visor);
+  }
+}
+
+function buildProceduralHead(skinMat, capColor, beanie){
+  const root = new THREE.Group();
+  const browMat = PM(0x2a211b,0.85,0.02);
+  const lipMat  = PM(0x8e564c,0.62,0.02);
+  const whiteMat= PM(0xebe8e2,0.22,0.02);
+  const irisMat = PM(0x241c16,0.15,0.05);
+
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.105,28,22), skinMat);
+  skull.scale.set(0.88,1.12,1.0); skull.position.set(0,0.122,0.005); skull.castShadow=true;
+  root.add(skull);
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.068,18,14), skinMat);
+  jaw.scale.set(0.95,0.95,1.08); jaw.position.set(0,0.062,0.036); root.add(jaw);
+  const chin = new THREE.Mesh(new THREE.SphereGeometry(0.026,12,10), skinMat);
+  chin.scale.set(1.1,0.85,1.0); chin.position.set(0,0.028,0.088); root.add(chin);
+  [-1,1].forEach(s=>{
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.034,12,10), skinMat);
+    cheek.scale.set(1.0,0.85,0.9); cheek.position.set(s*0.046,0.092,0.072); root.add(cheek);
+    const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.0065,0.024,4,8), browMat);
+    brow.position.set(s*0.033,0.133,0.094); brow.rotation.set(0.1,-s*0.18,Math.PI/2-s*0.12); root.add(brow);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.013,12,10), whiteMat);
+    eye.scale.set(1.15,0.85,0.8); eye.position.set(s*0.032,0.118,0.092); root.add(eye);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.0068,10,8), irisMat);
+    iris.position.set(s*0.032,0.118,0.101); root.add(iris);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.024,12,10), skinMat);
+    ear.scale.set(0.38,1.15,0.72); ear.position.set(s*0.092,0.112,0.002); ear.rotation.y=-s*0.22; root.add(ear);
+  });
+  const bridge = new THREE.Mesh(new THREE.ConeGeometry(0.016,0.048,10), skinMat);
+  bridge.scale.set(0.75,1,1.15); bridge.position.set(0,0.105,0.104); bridge.rotation.x=0.38; root.add(bridge);
+  const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.012,10,8), skinMat);
+  noseTip.position.set(0,0.090,0.118); root.add(noseTip);
+  [-1,1].forEach(s=>{
+    const ala = new THREE.Mesh(new THREE.SphereGeometry(0.0085,8,8), skinMat);
+    ala.position.set(s*0.011,0.088,0.109); root.add(ala);
+  });
+  const uLip = new THREE.Mesh(new THREE.TorusGeometry(0.020,0.0048,8,12,Math.PI*0.85), lipMat);
+  uLip.position.set(0,0.062,0.091); uLip.rotation.set(Math.PI/2+0.15,0,Math.PI*0.075); root.add(uLip);
+  const lLip = new THREE.Mesh(new THREE.TorusGeometry(0.018,0.0052,8,12,Math.PI*0.80), lipMat);
+  lLip.position.set(0,0.055,0.089); lLip.rotation.set(Math.PI/2-0.1,0,Math.PI*0.10); root.add(lLip);
+
+  addHeadGear(root, capColor, beanie);
+  return root;
+}
+
+/* ============ 敌人创建、全身动作细节（行走/奔跑/抵肩开火后坐力/换弹抽插拉栓）与 AI ============ */
+const enemies = [];
+const enemyParts = [];
+const hitBoxMat = new THREE.MeshBasicMaterial({visible:false});
+const SPAWNS=[[-24,-24],[0,-26],[24,-25],[-26,-8],[26,-12],[-22,14],[-6,4],[10,-12],[-12,20],[12,20],[-26,28],[26,28],[0,18],[-3,-2],[24,2.5,10],[21,2.5,12]];
+
+const _v1=new THREE.Vector3(), _v2=new THREE.Vector3(), _v3=new THREE.Vector3(), _v4=new THREE.Vector3();
+const _yAxis=new THREE.Vector3(0,1,0);
+const _q1=new THREE.Quaternion(), _q2=new THREE.Quaternion(), _q3=new THREE.Quaternion(), _q4=new THREE.Quaternion(), _qAim=new THREE.Quaternion();
+const _m1=new THREE.Matrix4(), _m2=new THREE.Matrix4();
+const ray=new THREE.Raycaster();
+
+function addHitbox(e, geo, parent, x, y, z, isHead){
+  const m = new THREE.Mesh(geo, hitBoxMat);
+  m.position.set(x,y,z);
+  m.userData = {enemy:e, head:!!isHead};
+  parent.add(m);
+  e.parts.push(m);
+  enemyParts.push(m);
+  return m;
+}
+
+// 绕世界垂直轴扭转骨骼（用于边移动边扭腰瞄准玩家、巡逻左右观察、换弹低头看弹匣）
+function rotateBoneWorldAxis(bone, axisWorld, angle){
+  if(!bone || !bone.parent || Math.abs(angle) < 0.0005) return;
+  bone.parent.updateWorldMatrix(true,false);
+  bone.updateMatrixWorld(false);
+  bone.getWorldQuaternion(_q1);
+  _q2.setFromAxisAngle(axisWorld, angle);
+  _q3.copy(_q2).multiply(_q1);
+  bone.parent.getWorldQuaternion(_q4);
+  bone.quaternion.copy(_q4.invert()).multiply(_q3);
+  bone.updateMatrixWorld(true);
+}
+
+// 将手臂骨骼局部 +Y 轴按权重导向目标四元数参考系下的方向
+function aimArmBone(bone, refQuat, dirX, dirY, dirZ, weight){
+  if(!bone || !bone.parent) return;
+  _v4.set(dirX,dirY,dirZ).normalize().applyQuaternion(refQuat);
+  bone.parent.updateWorldMatrix(true,false);
+  bone.updateMatrixWorld(false);
+  bone.getWorldQuaternion(_q1);
+  _v3.set(0,1,0).applyQuaternion(_q1);
+  _q2.setFromUnitVectors(_v3, _v4);
+  if(weight < 0.999){ _q3.identity().slerp(_q2, weight); _q2.copy(_q3); }
+  _q3.copy(_q2).multiply(_q1);
+  bone.parent.getWorldQuaternion(_q4);
+  bone.quaternion.copy(_q4.invert()).multiply(_q3);
+  bone.updateMatrixWorld(true);
+}
+
+// 敌人空间音效辅助（脚步、换弹咔哒声、拉枪机声）
+function enemySpatialPanVol(e, maxDist){
+  const dx=e.x-P.x, dz=e.z-P.z, dist=Math.hypot(dx,dz);
+  if(dist > maxDist) return null;
+  const rx=Math.cos(P.yaw), rz=-Math.sin(P.yaw);
+  const pan = dist > 0.01 ? clamp((dx*rx+dz*rz)/dist*0.9,-1,1) : 0;
+  const vol = Math.pow(1 - dist/maxDist, 1.5);
+  return {pan, vol, dist};
+}
+function sfxEnemyReloadStage(e, stage){
+  const s = enemySpatialPanVol(e, 28);
+  if(!s) return;
+  if(stage === 1){
+    // 按下弹匣卡笋拔出空匣
+    noiseBurst({dur:0.05,freq:2300,type:'bandpass',q:3,vol:0.38*s.vol,pan:s.pan,wet:0.18});
+    tone({f0:310,f1:160,dur:0.05,vol:0.28*s.vol,type:'square',pan:s.pan,wet:0.05});
+  } else if(stage === 2){
+    // 新弹匣推入锁定
+    noiseBurst({dur:0.06,freq:1750,type:'bandpass',q:3.5,vol:0.44*s.vol,pan:s.pan,wet:0.18});
+    tone({f0:430,f1:220,dur:0.05,vol:0.32*s.vol,type:'square',pan:s.pan,wet:0.05});
+  } else if(stage === 3){
+    // 拉动枪机上膛
+    noiseBurst({dur:0.07,freq:1100,type:'bandpass',q:2.2,vol:0.48*s.vol,pan:s.pan,wet:0.22});
+  }
+}
+
+const headHitGeo = new THREE.SphereGeometry(0.145, 10, 8);
+const torsoHitGeo = new THREE.BoxGeometry(0.48, 0.66, 0.32);
+const legHitGeo = new THREE.BoxGeometry(0.42, 0.88, 0.32);
+const ENEMY_RELOAD_DUR = 2.25;
+
+function startEnemyReload(e){
+  if(e.dead || e.reloading > 0) return;
+  e.reloading = ENEMY_RELOAD_DUR;
+  e.reloadStage = 0;
+  e.burstLeft = 0;
+}
+
+function makeEnemy(x,y,z,wave){
+  const g = new THREE.Group();
+  const capCol = pick(CAP_COLORS);
+  const beanie = Math.random() < 0.45;
+  const maxAmmo = Math.floor(rand(18, 25));
+  const e = {
+    group:g, x, y, z, vy:0, onGround:true, hp:100, state:'patrol', dead:false, deadT:0,
+    yaw:rand(0,6.28), torsoTwist:0, moveDx:0, moveDz:1, backstep:false,
+    parts:[], react:0, fireCd:rand(0.5,1.1), burstLeft:3,
+    maxAmmo, ammo:maxAmmo, reloading:0, reloadStage:0, recoil:0,
+    strafe:Math.random()<0.5?1:-1, strafeT:rand(1.1,2.2), standT:0,
+    losT:Math.random()*0.3, los:false, lastSeen:0,
+    wp:null, stuck:0, detour:0, detDir:1, coverUsed:false, coverPt:null, coverWait:0,
+    lk:{x:0,z:0}, alertT:0, walk:rand(0,6.28), stepPrev:0, speed:0,
+    flashT:0, hitFlashT:0, aimPose:0, runPose:0, seed:rand(0,10), wave:wave,
+    fallback:USE_FALLBACK, flashMats:[]
+  };
+
+  if(!USE_FALLBACK && soldierTemplate && scanHeadGeo){
+    const model = SkeletonUtils.clone(soldierTemplate);
+    const inner = new THREE.Group();
+    inner.scale.setScalar(soldierCalib.scale);
+    inner.rotation.y = soldierCalib.yawOff;
+    inner.add(model);
+    g.add(inner);
+
+    const tint = pick([0xd8dde2, 0xc8d2c6, 0xd4ccc2, 0xc2cad6]);
+    model.traverse(o=>{
+      if(o.name === 'vanguard_visor'){ o.visible = false; return; }
+      if((o.isSkinnedMesh || o.isMesh) && o.material){
+        const cm = o.material.clone();
+        cm.color.multiply(new THREE.Color(tint));
+        cm.envMapIntensity = ENVI;
+        o.material = cm;
+        e.flashMats.push(cm);
+      }
+      if(o.isBone){
+        const k = boneKey(o);
+        if(k==='Hips') e.hipsBone = o;
+        else if(k==='Spine') e.spine0Bone = o;
+        else if(k==='Spine1') e.spineBone = o;
+        else if(k==='Spine2') e.spine2Bone = o;
+        else if(k==='Neck') e.neckBone = o;
+        else if(k==='Head') e.headBone = o;
+        else if(k==='RightArm') e.rArm = o;
+        else if(k==='RightForeArm') e.rFore = o;
+        else if(k==='RightHand') e.rHand = o;
+        else if(k==='LeftArm') e.lArm = o;
+        else if(k==='LeftForeArm') e.lFore = o;
+        else if(k==='LeftHand') e.lHand = o;
+      }
+    });
+
+    e.mixer = new THREE.AnimationMixer(model);
+
+    // 扫描人头挂载组
+    const headAnchor = new THREE.Group();
+    const hMat = pick(scanHeadMats).clone();
+    e.flashMats.push(hMat);
+    const hMesh = new THREE.Mesh(scanHeadGeo, hMat);
+    hMesh.castShadow = true; hMesh.receiveShadow = true;
+    headAnchor.add(hMesh);
+    addHeadGear(headAnchor, capCol, beanie);
+    g.add(headAnchor);
+    e.headAnchor = headAnchor;
+
+    // 先在对称 TPose / 绑定姿态下计算头骨偏移，确保扫描脸与头骨正前方零误差对齐
+    g.position.set(0,0,0); g.rotation.set(0,0,0);
+    if(soldierClips.TPose){
+      const tpAct = e.mixer.clipAction(soldierClips.TPose);
+      tpAct.play(); e.mixer.update(0); tpAct.stop();
+    }
+    if(e.headBone) e.headBone.scale.set(1,1,1);
+    g.updateMatrixWorld(true);
+    e.headOffset = new THREE.Matrix4();
+    if(e.headBone){
+      e.headBone.getWorldPosition(_v1);
+      _m1.makeTranslation(_v1.x, _v1.y - 0.010, _v1.z + 0.010);
+      e.headOffset.copy(e.headBone.matrixWorld).invert().multiply(_m1);
+    }
+
+    // 启动 Idle / Walk / Run 三个骨骼动作通道
+    e.actIdle = soldierClips.Idle ? e.mixer.clipAction(soldierClips.Idle) : null;
+    e.actWalk = soldierClips.Walk ? e.mixer.clipAction(soldierClips.Walk) : null;
+    e.actRun  = soldierClips.Run  ? e.mixer.clipAction(soldierClips.Run)  : null;
+    [e.actIdle, e.actWalk, e.actRun].forEach((a,i)=>{ if(a){ a.reset().play(); a.setEffectiveWeight(i===0?1:0); } });
+    e.wIdle=1; e.wWalk=0; e.wRun=0;
+    e.mixer.update(0);
+
+    // 敌人步枪挂载组
+    e.gunAnchor = buildEnemyRifle();
+    g.add(e.gunAnchor);
+
+    // 精准射线命中盒
+    e.headHit  = addHitbox(e, headHitGeo, headAnchor, 0, 0.115, 0.02, true);
+    e.torsoHit = addHitbox(e, torsoHitGeo, g, 0, 1.18, 0, false);
+    e.legHit   = addHitbox(e, legHitGeo, g, 0, 0.44, 0, false);
+  } else {
+    // 程序化圆润胶囊体人形（含大腿/小腿膝关节、双臂肘关节、立体五官与完整换弹/开火动画）
+    const clothMat = PM(pick(CLOTH_COLORS),0.9,0.03);
+    const vestMat  = PM(0x131619,0.78,0.08);
+    const skinMat  = PM(pick(SKIN_TONES),0.60,0.02);
+    e.flashMats.push(clothMat, vestMat, skinMat);
+
+    const mkLimb=(r,len,mat,px,py,pz,parent)=>{
+      const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,6,10),mat);
+      m.position.set(px,py,pz); m.castShadow=true; (parent||g).add(m); return m;
+    };
+    e.bodyRoot = new THREE.Group(); g.add(e.bodyRoot);
+    e.legL = new THREE.Group(); e.legL.position.set(-0.105,0.88,0); e.bodyRoot.add(e.legL);
+    e.legR = new THREE.Group(); e.legR.position.set( 0.105,0.88,0); e.bodyRoot.add(e.legR);
+    mkLimb(0.082,0.32,clothMat,0,-0.21,0,e.legL);
+    e.shinL = new THREE.Group(); e.shinL.position.set(0,-0.43,0); e.legL.add(e.shinL);
+    mkLimb(0.070,0.33,clothMat,0,-0.21,0,e.shinL);
+    mkLimb(0.082,0.32,clothMat,0,-0.21,0,e.legR);
+    e.shinR = new THREE.Group(); e.shinR.position.set(0,-0.43,0); e.legR.add(e.shinR);
+    mkLimb(0.070,0.33,clothMat,0,-0.21,0,e.shinR);
+
+    mkLimb(0.14,0.12,clothMat,0,0.90,0,e.bodyRoot);
+    e.upperTorso = new THREE.Group(); e.upperTorso.position.set(0,0.98,0); e.bodyRoot.add(e.upperTorso);
+    const torso=mkLimb(0.165,0.34,vestMat,0,0.22,0,e.upperTorso); torso.scale.set(1.12,1,0.78);
+
+    e.pArmR = new THREE.Group(); e.pArmR.position.set(-0.19,0.40,0.02); e.upperTorso.add(e.pArmR);
+    mkLimb(0.056,0.38,clothMat,0,-0.16,0.06,e.pArmR);
+    e.pArmL = new THREE.Group(); e.pArmL.position.set( 0.19,0.40,0.02); e.upperTorso.add(e.pArmL);
+    mkLimb(0.056,0.42,clothMat,0,-0.16,0.08,e.pArmL);
+
+    e.headAnchor = buildProceduralHead(skinMat, capCol, beanie);
+    e.headAnchor.position.set(0,0.51,0.01);
+    e.upperTorso.add(e.headAnchor);
+
+    e.gunAnchor = buildEnemyRifle();
+    e.gunAnchor.position.set(-0.07,0.25,0.25);
+    e.upperTorso.add(e.gunAnchor);
+
+    e.headHit  = addHitbox(e, headHitGeo, e.headAnchor, 0, 0.115, 0.02, true);
+    e.torsoHit = addHitbox(e, torsoHitGeo, e.upperTorso, 0, 0.22, 0, false);
+    e.legHit   = addHitbox(e, legHitGeo, g, 0, 0.44, 0, false);
+  }
+
+  g.position.set(x,y,z);
+  scene.add(g);
+  syncEnemyVisuals(e, 0.016);
+  return e;
+}
+
+// 统一更新敌人全身动作细节：行走、奔跑、扭腰瞄准、开火后坐力抖动、四阶段战术换弹
+function syncEnemyVisuals(e, dt){
+  const g = e.group;
+  e.recoil = Math.max(0, e.recoil - dt * 11.5);
+
+  if(e.hitFlashT > 0){
+    e.hitFlashT -= dt;
+    const hex = e.hitFlashT > 0 ? 0x4a0808 : 0x000000;
+    for(const m of e.flashMats) if(m.emissive) m.emissive.setHex(hex);
+  }
+
+  // 枪口星芒火光
+  if(e.gunAnchor && e.gunAnchor.userData.flash){
+    const fl = e.gunAnchor.userData.flash;
+    if(e.flashT > 0){
+      fl.material.opacity = 0.96;
+      const fs = 0.32 + Math.random()*0.18;
+      fl.scale.set(fs,fs,fs);
+    } else fl.material.opacity = 0;
+  }
+
+  // 换弹进度与弹匣/枪机子部件动画
+  const isReloading = !e.dead && e.reloading > 0;
+  const rp = isReloading ? clamp(1 - e.reloading / ENEMY_RELOAD_DUR, 0, 1) : 0;
+  let magPull = 0, boltPull = e.recoil * 0.05;
+  if(isReloading){
+    if(rp >= 0.18 && e.reloadStage < 1){ e.reloadStage = 1; sfxEnemyReloadStage(e, 1); }
+    if(rp >= 0.64 && e.reloadStage < 2){ e.reloadStage = 2; sfxEnemyReloadStage(e, 2); }
+    if(rp >= 0.84 && e.reloadStage < 3){ e.reloadStage = 3; sfxEnemyReloadStage(e, 3); }
+    if(rp >= 0.18 && rp < 0.48) magPull = Math.sin((rp - 0.18)/0.30 * Math.PI * 0.5);
+    else if(rp >= 0.48 && rp < 0.76) magPull = Math.cos((rp - 0.48)/0.28 * Math.PI * 0.5);
+    if(rp >= 0.78) boltPull = Math.sin((rp - 0.78)/0.22 * Math.PI) * 0.058;
+  }
+  if(e.gunAnchor && e.gunAnchor.userData.mag){
+    e.gunAnchor.userData.mag.position.set(0.035*magPull, -0.055 - 0.24*magPull, 0.13 - 0.07*magPull);
+    e.gunAnchor.userData.mag.rotation.z = magPull * 0.35;
+  }
+  if(e.gunAnchor && e.gunAnchor.userData.bolt){
+    e.gunAnchor.userData.bolt.position.z = 0.10 - boltPull;
+  }
+
+  // 敌人空间脚步声
+  if(!e.dead && e.moving && e.onGround){
+    const curStep = Math.floor(e.walk / Math.PI);
+    if(curStep !== e.stepPrev){
+      e.stepPrev = curStep;
+      const sv = enemySpatialPanVol(e, 17);
+      if(sv) noiseBurst({dur:0.08,freq:e.speed>2.8?440:340,vol:(e.speed>2.8?0.20:0.12)*sv.vol,pan:sv.pan,wet:0.15});
+    }
+  }
+
+  const inCombatAim = (e.state==='combat' || (e.state==='alert' && e.los)) && !isReloading;
+  const isRunning = e.moving && e.speed > 2.65 && !e.backstep;
+  e.aimPose = lerp(e.aimPose, inCombatAim ? 1 : 0, Math.min(1, dt*8));
+  e.runPose = lerp(e.runPose, isRunning ? 1 : 0, Math.min(1, dt*8));
+  const ap = e.aimPose, runK = e.runPose;
+
+  if(!e.fallback && e.mixer){
+    if(e.headBone) e.headBone.scale.set(1,1,1);
+    if(!e.dead){
+      // 行走 / 倒退步 / 奔跑 / 站立 动画权重与速率精确同步实际移动速度
+      let tI=1, tW=0, tR=0;
+      if(e.moving && e.speed > 0.15){
+        if(e.backstep){
+          tI=0; tW=1; tR=0;
+          if(e.actWalk) e.actWalk.timeScale = -clamp(e.speed/1.65, 0.75, 1.35);
+        } else if(e.speed <= 2.35){
+          tI=0; tW=1; tR=0;
+          if(e.actWalk) e.actWalk.timeScale = clamp(e.speed/1.70, 0.70, 1.38);
+        } else if(e.speed < 3.15){
+          const b = (e.speed - 2.35)/0.80;
+          tI=0; tW=1-b; tR=b;
+          if(e.actWalk) e.actWalk.timeScale = 1.25;
+          if(e.actRun)  e.actRun.timeScale = 0.88;
+        } else {
+          tI=0; tW=0; tR=1;
+          if(e.actRun) e.actRun.timeScale = clamp(e.speed/3.60, 0.85, 1.22);
+        }
+      }
+      const k=Math.min(1, dt*9);
+      e.wIdle=lerp(e.wIdle,tI,k); e.wWalk=lerp(e.wWalk,tW,k); e.wRun=lerp(e.wRun,tR,k);
+      if(e.actIdle) e.actIdle.setEffectiveWeight(e.wIdle);
+      if(e.actWalk) e.actWalk.setEffectiveWeight(e.wWalk);
+      if(e.actRun)  e.actRun.setEffectiveWeight(e.wRun);
+      e.mixer.update(dt);
+    }
+
+    g.updateMatrixWorld(true);
+
+    if(!e.dead){
+      // 1) 交战斜向机动时将上半身脊柱扭向玩家方向，使下肢迈步路线与上身瞄准线自然分离
+      const totalTwist = e.torsoTwist;
+      if(Math.abs(totalTwist) > 0.001){
+        rotateBoneWorldAxis(e.spineBone,  _yAxis, totalTwist * 0.52);
+        rotateBoneWorldAxis(e.spine2Bone, _yAxis, totalTwist * 0.48);
+      }
+      // 开火后坐力上身微震与换弹低头看弹匣动作，以及巡逻时自然左右环视
+      _v2.set(Math.cos(e.yaw + e.torsoTwist), 0, -Math.sin(e.yaw + e.torsoTwist)); // 角色右侧轴
+      if(e.recoil > 0.01){
+        rotateBoneWorldAxis(e.spine2Bone, _v2, -e.recoil * 0.075);
+      }
+      if(isReloading){
+        const lookDown = Math.sin(Math.PI * clamp(rp*1.15,0,1)) * 0.28;
+        rotateBoneWorldAxis(e.neckBone || e.headBone, _v2, lookDown);
+      } else if(e.state === 'patrol'){
+        const scanYaw = Math.sin(elapsed*1.25 + e.seed) * 0.22;
+        rotateBoneWorldAxis(e.headBone, _yAxis, scanYaw);
+      }
+
+      // 2) 双臂骨骼姿态解算：巡逻低姿端枪 / 奔跑摆臂抱枪 / 抵肩瞄准开火 / 四阶段换弹手部动作
+      _qAim.setFromAxisAngle(_yAxis, e.yaw + e.torsoTwist);
+      const strideBob = Math.sin(e.walk) * (0.03 + 0.07 * runK) * (1 - ap*0.7);
+      const recKick = e.recoil;
+
+      if(isReloading){
+        // 右手稳住斜倾机匣，左手完成：摸弹匣 -> 拔出掏胸前弹袋 -> 插新弹匣 -> 拉动枪机
+        aimArmBone(e.rArm,  _qAim,  0.05, -0.22, 0.11, 0.94);
+        aimArmBone(e.rFore, _qAim,  0.12,  0.05, 0.18, 0.96);
+        let lx=-0.13, ly=0.02, lz=0.18, uly=-0.23, ulz=0.14;
+        if(rp < 0.20){
+          const k=rp/0.20; lx=lerp(-0.17,-0.11,k); ly=lerp(0.05,-0.06,k); lz=lerp(0.22,0.15,k);
+        } else if(rp < 0.48){
+          const k=(rp-0.20)/0.28; uly=lerp(-0.23,-0.32,k); ulz=lerp(0.14,0.06,k);
+          lx=lerp(-0.11,-0.06,k); ly=lerp(-0.06,-0.22,k); lz=lerp(0.15,0.09,k);
+        } else if(rp < 0.76){
+          const k=(rp-0.48)/0.28; uly=lerp(-0.32,-0.23,k); ulz=lerp(0.06,0.14,k);
+          lx=lerp(-0.06,-0.11,k); ly=lerp(-0.22,-0.04,k); lz=lerp(0.09,0.15,k);
+        } else {
+          const k=Math.sin((rp-0.76)/0.24*Math.PI);
+          lx=lerp(-0.14,-0.10,k); ly=lerp(0.04,0.11,k); lz=lerp(0.20,0.12,k);
+        }
+        aimArmBone(e.lArm,  _qAim, -0.06, uly, ulz, 0.94);
+        aimArmBone(e.lFore, _qAim, lx, ly, lz, 0.97);
+      } else {
+        // 正常巡逻 / 奔跑 / 抵肩开火（含每发后坐力手肘上抬回缩）
+        aimArmBone(e.rArm,  _qAim,  0.04, lerp(-0.24,-0.18,ap)+recKick*0.03, lerp(0.08,0.15,ap)-recKick*0.03, lerp(0.82,0.97,ap));
+        aimArmBone(e.rFore, _qAim,  lerp(0.12,0.08,ap), lerp(-0.02,0.06,ap)+strideBob+recKick*0.05, 0.20-recKick*0.03, lerp(0.88,0.98,ap));
+        aimArmBone(e.lArm,  _qAim, -0.07, lerp(-0.24,-0.21,ap)+recKick*0.02, lerp(0.13,0.19,ap)-recKick*0.03, lerp(0.82,0.97,ap));
+        aimArmBone(e.lFore, _qAim, -0.17+runK*0.05, lerp(-0.02,0.10,ap)+strideBob*1.2+recKick*0.06, 0.23-runK*0.04-recKick*0.03, lerp(0.88,0.98,ap));
+      }
+    }
+
+    // 3) 同步扫描头部、躯干命中盒与手持步枪到骨骼最新矩阵
+    _m2.copy(g.matrixWorld).invert();
+    if(e.headBone){
+      _m1.copy(_m2).multiply(e.headBone.matrixWorld).multiply(e.headOffset);
+      _m1.decompose(e.headAnchor.position, e.headAnchor.quaternion, _v3);
+      e.headAnchor.scale.set(1,1,1);
+    }
+    if(e.spineBone){
+      _v1.setFromMatrixPosition(e.spineBone.matrixWorld);
+      g.worldToLocal(_v1);
+      e.torsoHit.position.set(_v1.x, _v1.y + 0.05, _v1.z);
+    }
+    if(e.rHand && e.gunAnchor){
+      _v1.setFromMatrixPosition(e.rHand.matrixWorld);
+      g.worldToLocal(_v1);
+      const tw = e.torsoTwist;
+      const recBack = e.recoil * 0.045;
+      e.gunAnchor.position.set(
+        _v1.x + Math.sin(tw)*(0.03 - recBack) + 0.015,
+        _v1.y - 0.01 + e.recoil*0.012,
+        _v1.z + Math.cos(tw)*(0.03 - recBack)
+      );
+      const dist = Math.max(1, Math.hypot(P.x-e.x, P.z-e.z));
+      const aimPitch = clamp(-Math.atan2((P.y+P.camY-0.18)-(e.y+1.34), dist), -0.45, 0.45);
+      const runSw = Math.sin(e.walk) * 0.14 * runK;
+      if(isReloading){
+        const slap = (rp>0.70&&rp<0.80) ? 0.08 : 0;
+        e.gunAnchor.rotation.set(-0.28 + slap, tw + 0.28, 0.52);
+      } else {
+        const basePitch = lerp(0.30 + runK*0.12, aimPitch, ap) - e.recoil * 0.12;
+        const baseYaw   = tw + lerp(0.26 + runK*0.24 + runSw, 0.0, ap);
+        const baseRoll  = lerp(0.10, 0.0, ap) + runSw*0.5;
+        e.gunAnchor.rotation.set(basePitch, baseYaw, baseRoll);
+      }
+    }
+
+    // 4) 塌缩原始头骨，彻底隐藏内置头盔与低模脸
+    if(e.headBone){
+      e.headBone.scale.setScalar(0.001);
+      e.headBone.updateMatrixWorld(true);
+    }
+    e.headAnchor.updateMatrixWorld(true);
+    if(e.gunAnchor) e.gunAnchor.updateMatrixWorld(true);
+  } else {
+    // 程序化回退人形：行走/奔跑屈膝、上身扭腰、开枪后坐力与换弹动作
+    const amp = (!e.dead && e.moving) ? (e.speed > 2.6 ? 0.88 : 0.56) : 0;
+    const dirSign = e.backstep ? -1 : 1;
+    const ph = e.walk * dirSign;
+    const sL = Math.sin(ph) * amp, sR = -sL;
+    if(e.legL){
+      e.legL.rotation.x = sL; e.legR.rotation.x = sR;
+      if(e.shinL) e.shinL.rotation.x = Math.max(0, -Math.cos(ph)) * amp * 0.85;
+      if(e.shinR) e.shinR.rotation.x = Math.max(0,  Math.cos(ph)) * amp * 0.85;
+    }
+    if(e.upperTorso && !e.dead){
+      e.upperTorso.rotation.y = e.torsoTwist;
+      e.upperTorso.rotation.x = runK * 0.14 - e.recoil * 0.07;
+      if(isReloading){
+        e.gunAnchor.rotation.set(-0.26, 0.25, 0.50);
+        e.pArmL.rotation.set(0.75 + magPull*0.55, 0, 0.25);
+      } else {
+        const dist = Math.max(1, Math.hypot(P.x-e.x, P.z-e.z));
+        const aimPitch = clamp(-Math.atan2((P.y+P.camY-0.18)-(e.y+1.34), dist), -0.45, 0.45);
+        e.gunAnchor.rotation.set(lerp(0.28, aimPitch, ap) - e.recoil*0.12, lerp(0.24, 0, ap), 0);
+        e.gunAnchor.position.z = 0.25 - e.recoil*0.04;
+        e.pArmR.rotation.set(lerp(0.95, 1.25, ap) + e.recoil*0.10, 0, -0.22);
+        e.pArmL.rotation.set(lerp(1.00, 1.30, ap) + e.recoil*0.10, 0,  0.38);
+      }
+    }
+  }
+}
+
+function enemyEye(e,out){ return out.set(e.x,e.y+1.58,e.z); }
+function eyePos(out){ return out.set(P.x,P.y+P.camY,P.z); }
+function hasLOS(e){
+  enemyEye(e,_v1); eyePos(_v2);
+  _v3.copy(_v2).sub(_v1); const d=_v3.length(); _v3.normalize();
+  ray.set(_v1,_v3); ray.near=0; ray.far=d;
+  const hits=ray.intersectObjects(solids,false);
+  return hits.length===0;
+}
+function randomWP(){
+  for(let i=0;i<10;i++){ const s=pick(SPAWNS); if(s.length===2) return {x:s[0],z:s[1]}; }
+  return {x:rand(-20,20),z:rand(-10,25)};
+}
+
+// 驱动敌人位移并实时记录真实地面移动向量(moveDx, moveDz)与真实速度，防止撞墙原地踏步或侧滑
+function steer(e,tx,tz,speed,dt){
+  let dx=tx-e.x, dz=tz-e.z; const d=Math.hypot(dx,dz)||1; dx/=d; dz/=d;
+  if(e.detour>0){ e.detour-=dt; const ox=dx; dx=-dz*e.detDir; dz=ox*e.detDir; }
+  const ox=e.x, oz=e.z;
+  moveBody(e,dx*speed*dt,dz*speed*dt,0.4,1.8);
+  if(e.hitX||e.hitZ){
+    e.stuck+=dt;
+    if(e.stuck>0.32&&e.detour<=0){ e.detour=rand(0.6,1.25); e.detDir=Math.random()<0.5?1:-1; e.stuck=0; }
+  } else e.stuck=Math.max(0,e.stuck-dt);
+  const ax=e.x-ox, az=e.z-oz;
+  const actual = dt > 0 ? Math.hypot(ax,az)/dt : 0;
+  if(actual > 0.15){
+    e.moveDx = ax / (actual*dt);
+    e.moveDz = az / (actual*dt);
+    e.moving = true;
+    e.speed = actual;
+    e.walk += actual * dt * 2.55;
+  } else {
+    e.moveDx = dx; e.moveDz = dz;
+    e.moving = false; e.speed = 0;
+  }
+}
+function turnYawToward(e, targetYaw, dt, rate){
+  const diff = wrapAng(targetYaw - e.yaw);
+  e.yaw = wrapAng(e.yaw + clamp(diff, -rate*dt, rate*dt));
+}
+function faceToward(e,tx,tz,dt,rate){
+  turnYawToward(e, Math.atan2(tx-e.x, tz-e.z), dt, rate);
+}
+function pickCover(e){
+  let best=null,bd=1e9;
+  for(const c of coverBoxes){
+    const cx=(c.minX+c.maxX)/2, cz=(c.minZ+c.maxZ)/2;
+    if(Math.abs(c.maxY-e.y)>3.5 && c.minY>0) continue;
+    const d=Math.hypot(cx-e.x,cz-e.z); if(d>16||d<0.5) continue;
+    let ax=cx-P.x, az=cz-P.z; const al=Math.hypot(ax,az)||1; ax/=al; az/=al;
+    const half=Math.hypot(c.maxX-c.minX,c.maxZ-c.minZ)/2+0.9;
+    const px=cx+ax*half, pz=cz+az*half;
+    if(blockedAt(px,pz,0.4,e.y,1.8)) continue;
+    if(d<bd){bd=d;best={x:px,z:pz};}
+  }
+  return best;
+}
+function sfxEnemyShot(e,dist){
+  const dx=e.x-P.x, dz=e.z-P.z; const l=Math.hypot(dx,dz)||1;
+  const rx=Math.cos(P.yaw), rz=-Math.sin(P.yaw);
+  const pan=(dx*rx+dz*rz)/l*0.9;
+  sfxShot(clamp(1-dist/50,0.12,0.7),pan,true);
+}
+function enemyFire(e,dist){
+  if(e.ammo <= 0){ startEnemyReload(e); return; }
+  e.ammo--;
+  e.recoil = 1.0;
+  if(e.gunAnchor){
+    _v1.set(0,0.055,0.73);
+    e.gunAnchor.localToWorld(_v1);
+    if(e.gunAnchor.userData.flash) e.gunAnchor.userData.flash.material.rotation = Math.random()*6.28;
+    // 敌人步枪右侧抛壳窗抛出旋转黄铜弹壳
+    if(dist < 26){
+      _v3.set(-0.03,0.06,0.10); e.gunAnchor.localToWorld(_v3);
+      const ey = e.yaw + e.torsoTwist;
+      _v4.set(-Math.cos(ey)*rand(1.4,2.3), rand(1.5,2.4), Math.sin(ey)*rand(1.4,2.3));
+      spawnShell(_v3, _v4, e.y);
+    }
+  } else {
+    _v1.set(0.03,1.28,0.85);
+    e.group.localToWorld(_v1);
+  }
+  eyePos(_v2); _v2.y-=0.2;
+  const crouchMul=P.crouch>0.5?0.8:1;
+  const p=clamp(0.62-dist*0.014,0.1,0.5)*crouchMul*(1+Math.min(stats.wave,8)*0.03);
+  e.flashT=0.065;
+  sfxEnemyShot(e,dist);
+  if(Math.random()<p){
+    addTracer(_v1,_v2);
+    hurtPlayer(rand(5,9),e.x,e.z);
+  } else {
+    const miss=_v2.clone().add(new THREE.Vector3(rand(-1,1),rand(-0.6,0.8),rand(-1,1)).multiplyScalar(rand(0.4,1.4)));
+    addTracer(_v1,miss);
+    if(Math.random()<0.4) noiseBurst({dur:0.12,freq:4000,type:'bandpass',q:2,vol:0.25,pan:rand(-0.8,0.8),wet:0.05});
+  }
+  if(e.ammo <= 0) startEnemyReload(e);
+}
+function killEnemy(e,head){
+  e.dead=true; e.deadT=0; e.reloading=0; stats.kills++; if(head) stats.heads++;
+  e.parts.forEach(p=>{ const i=enemyParts.indexOf(p); if(i>=0) enemyParts.splice(i,1); });
+  addBloodPool(e.x - Math.sin(e.yaw)*0.55, e.y, e.z - Math.cos(e.yaw)*0.55);
+  const f=document.createElement('div');
+  f.textContent=(head?'爆头击杀 ':'击杀 ')+'☠  目标 #'+String(stats.kills).padStart(2,'0');
+  f.style.color=head?'#ff8a8a':'#e8f0e8';
+  $('feed').appendChild(f); setTimeout(()=>f.remove(),4000);
+  sfxThud(0);
+}
+function updEnemy(e,dt){
+  const g=e.group;
+  if(e.dead){
+    e.deadT+=dt; e.flashT=0;
+    const k=Math.min(1,e.deadT/0.46);
+    const ease=1-Math.pow(1-k,2.4);
+    g.rotation.x=-ease*(Math.PI/2);
+    g.position.set(e.x, e.y+ease*0.14, e.z);
+    syncEnemyVisuals(e,dt);
+    return;
+  }
+  if(e.reloading > 0){
+    e.reloading -= dt;
+    if(e.reloading <= 0){ e.reloading = 0; e.ammo = e.maxAmmo; }
+  }
+  e.moving=false; e.speed=0; e.backstep=false;
+  const dx=P.x-e.x, dz=P.z-e.z, dist=Math.hypot(dx,dz);
+  const playerYaw = Math.atan2(dx, dz);
+  e.losT-=dt;
+  if(e.losT<=0){ e.losT=0.2+Math.random()*0.12; e.los=!P.dead && dist<48 && hasLOS(e); }
+  const lookYaw = e.yaw + e.torsoTwist;
+  const fx=Math.sin(lookYaw), fz=Math.cos(lookYaw);
+  const sees=e.los && (dist<10 || (dx*fx+dz*fz)/(dist||1)>0.25);
+  e.flashT-=dt;
+  const wv=Math.min(stats.wave,10);
+  let wantTwist = 0;
+
+  switch(e.state){
+    case 'patrol':{
+      if(!e.wp||Math.hypot(e.wp.x-e.x,e.wp.z-e.z)<1.2) e.wp=randomWP();
+      steer(e,e.wp.x,e.wp.z,1.7,dt);
+      // 身体朝向严格对齐实际行走向量（含绕障方向）
+      if(e.moving) turnYawToward(e, Math.atan2(e.moveDx, e.moveDz), dt, 8.5);
+      else faceToward(e, e.wp.x, e.wp.z, dt, 4);
+      if(sees){ e.state='alert'; e.react=Math.max(0.25,rand(0.50,0.88)-wv*0.04); e.lk.x=P.x; e.lk.z=P.z; e.alertT=0; }
+      break;}
+    case 'alert':{
+      e.alertT+=dt;
+      if(sees){
+        e.lk.x=P.x; e.lk.z=P.z;
+        turnYawToward(e, playerYaw, dt, 9);
+        if(e.react>0) e.react-=dt; else { e.state='combat'; e.lastSeen=0; }
+      } else {
+        if(Math.hypot(e.lk.x-e.x,e.lk.z-e.z)>1.5){
+          // 警觉快步/小跑奔向最后发现位置，面朝实际奔跑方向
+          steer(e,e.lk.x,e.lk.z,3.15,dt);
+          if(e.moving) turnYawToward(e, Math.atan2(e.moveDx, e.moveDz), dt, 9.5);
+        } else faceToward(e,e.lk.x,e.lk.z,dt,5);
+        if(e.alertT>7){ e.state='patrol'; e.wp=null; }
+      }
+      break;}
+    case 'combat':{
+      if(sees){
+        e.lastSeen=0; e.lk.x=P.x; e.lk.z=P.z;
+        e.strafeT-=dt;
+        if(e.strafeT<=0){
+          e.strafe*=-1; e.strafeT=rand(1.2,2.4);
+          // 穿插立定精准射击与斜向战术机动
+          e.standT = Math.random() < 0.42 ? rand(0.8, 1.5) : 0;
+        }
+        if(e.standT > 0) e.standT -= dt;
+        const nx=dx/(dist||1), nz=dz/(dist||1);
+
+        if(dist < 5.6){
+          // 近距离边倒退步边瞄准射击（下肢正对玩家播放倒退步，杜绝滑步）
+          steer(e, e.x - nx*3, e.z - nz*3, 1.75, dt);
+          e.backstep = true;
+          turnYawToward(e, playerYaw, dt, 10);
+          wantTwist = wrapAng(playerYaw - e.yaw);
+        } else if(e.standT > 0 && e.reloading <= 0 && dist <= 22){
+          // 立定抵肩点射
+          turnYawToward(e, playerYaw, dt, 10);
+          wantTwist = wrapAng(playerYaw - e.yaw);
+        } else {
+          // 斜向 35°~48° 战术推进或包抄（下肢朝向真实移动路线，上身脊柱扭向玩家瞄准）
+          const fwdBias = dist > 15 ? 2.2 : (e.reloading > 0 ? 0.5 : 1.35);
+          const sideBias = (e.reloading > 0 ? 2.2 : 1.45) * e.strafe;
+          const mx = nx*fwdBias - nz*sideBias;
+          const mz = nz*fwdBias + nx*sideBias;
+          const spd = e.reloading > 0 ? 3.35 : (dist > 17 ? 3.45 : 2.15);
+          steer(e, e.x + mx*2, e.z + mz*2, spd, dt);
+          if(e.moving){
+            const moveYaw = Math.atan2(e.moveDx, e.moveDz);
+            // 若移动方向与玩家夹角超过 115°，自动切为倒退步面朝玩家
+            if(Math.abs(wrapAng(playerYaw - moveYaw)) > 2.0){
+              e.backstep = true;
+              turnYawToward(e, playerYaw, dt, 9.5);
+            } else {
+              turnYawToward(e, moveYaw, dt, 9.5);
+            }
+          } else turnYawToward(e, playerYaw, dt, 9.5);
+          wantTwist = clamp(wrapAng(playerYaw - e.yaw), -0.88, 0.88);
+        }
+
+        if(e.reloading <= 0){
+          e.fireCd-=dt;
+          if(e.fireCd<=0){
+            enemyFire(e,dist); e.burstLeft--;
+            if(e.burstLeft>0 && e.reloading<=0) e.fireCd=0.115;
+            else { e.fireCd=rand(0.68,1.42)-wv*0.04; e.burstLeft=Math.floor(rand(2,5)); }
+          }
+        }
+        // 残血或换弹时优先冲刺寻找掩体
+        if((e.hp<55 || e.reloading>1.2) && !e.coverUsed){
+          const c=pickCover(e);
+          if(c){ e.coverPt=c; e.state='cover'; e.coverWait=0; e.coverUsed=true; }
+        }
+      } else {
+        e.lastSeen+=dt;
+        if(e.lastSeen < 2.2){
+          steer(e, e.lk.x, e.lk.z, 2.8, dt);
+          if(e.moving) turnYawToward(e, Math.atan2(e.moveDx, e.moveDz), dt, 9);
+        } else { e.state='alert'; e.alertT=0; e.react=0; }
+      }
+      break;}
+    case 'cover':{
+      const c=e.coverPt; const dd=Math.hypot(c.x-e.x,c.z-e.z);
+      if(dd>0.85 && e.coverWait<=0){
+        // 全力奔跑冲向掩体，面朝奔跑路线
+        steer(e,c.x,c.z,3.75,dt);
+        if(e.moving) turnYawToward(e, Math.atan2(e.moveDx, e.moveDz), dt, 10);
+        e.alertT+=dt; if(e.alertT>6) e.state='combat';
+      } else {
+        if(e.coverWait<=0 && e.ammo < 9 && e.reloading<=0) startEnemyReload(e);
+        e.coverWait+=dt+(e.coverWait<=0?0.0001:0);
+        turnYawToward(e, playerYaw, dt, 6);
+        if(e.coverWait>2.6 && e.reloading<=0){ e.state='combat'; e.coverWait=0; e.alertT=0; }
+      }
+      break;}
+  }
+
+  e.torsoTwist = lerp(e.torsoTwist, clamp(wantTwist, -0.88, 0.88), Math.min(1, dt*10));
+  for(const o of enemies){ if(o===e||o.dead) continue; const ax=e.x-o.x, az=e.z-o.z; const d=Math.hypot(ax,az); if(d<0.9&&d>0.001) moveBody(e,ax/d*dt*1.5,az/d*dt*1.5,0.4,1.8); }
+  stepVertical(e,dt,0.4);
+  g.position.set(e.x,e.y,e.z); g.rotation.y=e.yaw; g.rotation.x=0;
+  syncEnemyVisuals(e,dt);
+}
+
+/* ============ 波次系统 ============ */
+let waveActive=false, waveCountdown=0;
+function aliveCount(){ return enemies.filter(e=>!e.dead).length; }
+function showMsg(t,sub,dur){
+  const m=$('msg'); m.innerHTML=t+(sub?'<small>'+sub+'</small>':''); m.classList.add('on');
+  clearTimeout(showMsg.t); showMsg.t=setTimeout(()=>m.classList.remove('on'),dur||2600);
+}
+function startWave(){
+  stats.wave++;
+  const n=Math.min(10,5+stats.wave);
+  const pts=SPAWNS.filter(s=>{ const x=s[0],z=s.length===2?s[1]:s[2]; return Math.hypot(x-P.x,z-P.z)>16; });
+  for(let i=0;i<n;i++){
+    const s=pts[i%pts.length]; const x=s[0]+rand(-0.8,0.8), z=(s.length===2?s[1]:s[2])+rand(-0.8,0.8), y=s.length===2?0:s[1];
+    let ex=x, ez=z; if(blockedAt(ex,ez,0.4,y,1.8)){ ex=s[0]; ez=s.length===2?s[1]:s[2]; }
+    const e=makeEnemy(ex,y,ez,stats.wave);
+    e.hp=100; e.wp=randomWP();
+    enemies.push(e);
+  }
+  waveActive=true;
+  showMsg('第 '+stats.wave+' 波','清除所有武装目标');
+}
+function clearCorpses(){
+  for(let i=enemies.length-1;i>=0;i--){ const e=enemies[i]; if(e.dead&&e.deadT>12){ scene.remove(e.group); enemies.splice(i,1); } }
+}
+
+/* ============ 玩家射击与受击 ============ */
+function hurtPlayer(d,sx,sz){
+  if(P.dead) return;
+  P.hp-=d; P.hurt=Math.min(1,P.hurt+d/18);
+  sfxHurt();
+  if(sx!==undefined){
+    const dx=sx-P.x, dz=sz-P.z; const l=Math.hypot(dx,dz)||1;
+    const fwx=-Math.sin(P.yaw), fwz=-Math.cos(P.yaw), rx=Math.cos(P.yaw), rz=-Math.sin(P.yaw);
+    const a=Math.atan2((dx*rx+dz*rz)/l,(dx*fwx+dz*fwz)/l)*180/Math.PI;
+    const el=$('dir'); el.style.transform='rotate('+a+'deg)'; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    setTimeout(()=>el.classList.remove('on'),600);
+  }
+  P.recoilV+=0.02*(Math.random()-0.5)*3;
+  if(P.hp<=0){ P.hp=0; die(); }
+}
+function die(){
+  P.dead=true; P.deadT=0; mouseL=false; mouseR=false;
+  TI.fire=false; TI.aim=false;
+  if(typeof showTouchUI === 'function') showTouchUI(false);
+  setTimeout(()=>{
+    if(SETTINGS.control !== 'touch' && document.pointerLockElement) document.exitPointerLock();
+    $('stats').innerHTML='存活至第 '+stats.wave+' 波<br>击杀 '+stats.kills+'（爆头 '+stats.heads+'）<br>命中率 '+(stats.shots?Math.round(stats.hits/stats.shots*100):0)+'%<br>记录时长 '+fmtTime(stats.time);
+    const lb = $('loadSaveBtn');
+    if(lb) lb.style.display = (typeof hasSave === 'function' && hasSave()) ? 'inline-block' : 'none';
+    $('dead').classList.add('show');
+  },1800);
+}
+function fmtTime(s){ s=Math.floor(s); const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60; return [h,m,ss].map(v=>String(v).padStart(2,'0')).join(':'); }
+
+function tryReload(){
+  if(P.reload>0||P.mag>=30||P.res<=0||P.dead) return;
+  P.reload=2.0; sfxReload();
+}
+function shoot(){
+  if(P.fireCd>0||P.reload>0||P.dead) return;
+  if(P.mag<=0){ P.fireCd=0.25; sfxEmpty(); tryReload(); return; }
+  P.mag--; stats.shots++; P.fireCd=0.092;
+  sfxShot(1,0,false);
+  muzzleT=0.05; muzzleSprite.material.rotation=Math.random()*6.28;
+  // 玩家步枪抛壳窗向右上方抛出黄铜弹壳
+  camera.updateMatrixWorld();
+  _v3.set(0.08,-0.08,-0.32).applyMatrix4(camera.matrixWorld);
+  _v4.set(rand(1.6,2.5),rand(1.1,1.9),rand(-0.3,0.4)).transformDirection(camera.matrixWorld).multiplyScalar(2.1);
+  spawnShell(_v3, _v4, P.y);
+
+  for(const e of enemies){ if(e.dead) continue; if(e.state==='patrol'&&Math.hypot(e.x-P.x,e.z-P.z)<32){ e.state='alert'; e.react=0; e.lk.x=P.x; e.lk.z=P.z; e.alertT=0; } }
+  const aim=P.aim;
+  const moving=Math.hypot(P.vx,P.vz);
+  let spread=lerp(0.006,0.0016,aim)+Math.min(moving*0.0018,0.012)*(1-aim*0.5)+P.bloom;
+  if(P.crouch>0.5) spread*=0.75;
+  if(!P.onGround) spread+=0.03;
+  P.bloom=Math.min(P.bloom+0.0012,0.014);
+  const sx=(Math.random()-0.5)*2*spread, sy=(Math.random()-0.5)*2*spread;
+  _v1.setFromMatrixPosition(camera.matrixWorld);
+  _v2.set(sx,sy,-1).normalize().transformDirection(camera.matrixWorld);
+  ray.set(_v1,_v2); ray.near=0; ray.far=100;
+  const targets=solids.concat(enemyParts);
+  const hits=ray.intersectObjects(targets,false);
+  _v3.copy(_v1).addScaledVector(_v2,60);
+  let endPt=_v3.clone();
+  if(hits.length){
+    const h=hits[0]; endPt.copy(h.point);
+    const ud=h.object.userData;
+    if(ud&&ud.enemy){
+      const e=ud.enemy; stats.hits++;
+      const head=ud.head; const dmg=head?55:26;
+      e.hp-=dmg; e.hitFlashT=0.09;
+      spawnSparks(h.point,head?10:6,0x980b0e,2.6);
+      sfxHitMark(head);
+      const hm=$('hit'); hm.className=head?'head on':'on'; clearTimeout(shoot.ht); shoot.ht=setTimeout(()=>hm.className=head?'head':'',90);
+      if(e.state==='patrol'||e.state==='alert'){ e.state='combat'; e.react=0; e.lastSeen=0; }
+      if(e.hp<=0&&!e.dead) killEnemy(e,head);
+    } else if(h.face){
+      const n=h.face.normal.clone().transformDirection(h.object.matrixWorld);
+      spawnSparks(h.point.clone().addScaledVector(n,0.02),5,0xffb050,2.5);
+      addHole(h.point,n);
+      noiseBurst({dur:0.05,freq:2200,type:'bandpass',q:2,vol:0.15,delay:0.05,wet:0.1});
+    }
+  }
+  if(stats.shots%3===0){ _v1.set(0.12,-0.1,-0.9).applyMatrix4(camera.matrixWorld); addTracer(_v1,endPt); }
+  P.kick=Math.min(P.kick+1,6);
+  const kv=lerp(0.012,0.0058,aim)*(1+Math.random()*0.5);
+  P.recoilV+=kv; P.recoilH+=(Math.random()-0.5)*0.007; P.pitch+=kv*0.35; P.yaw+=(Math.random()-0.5)*0.0025;
+  if(P.mag===0) tryReload();
+}
+
+/* ============ 输入事件 ============ */
+function toggleFlash(){
+  if(!playing||paused||P.dead) return;
+  flashOn=!flashOn; flash.visible=flashOn; $('fl').textContent=flashOn?'开':'关'; sfxClick();
+  if(typeof syncTouchToggles === 'function') syncTouchToggles();
+}
+addEventListener('keydown',e=>{
+  if(e.repeat) return;
+  keys[e.code]=true;
+  if(!playing||paused||P.dead) return;
+  if(e.code==='KeyR') tryReload();
+  if(e.code==='KeyF') toggleFlash();
+  if(e.code==='Space'){ if(P.onGround&&P.crouch<0.5){ P.vy=6.4; P.onGround=false; } }
+});
+addEventListener('keyup',e=>{ keys[e.code]=false; });
+addEventListener('mousedown',e=>{
+  if(SETTINGS.control==='touch') return;
+  if(!playing||paused||P.dead) return;
+  if(e.button===0) mouseL=true; if(e.button===2) mouseR=true;
+});
+addEventListener('mouseup',e=>{ if(e.button===0) mouseL=false; if(e.button===2) mouseR=false; });
+addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('mousemove',e=>{
+  if(SETTINGS.control==='touch') return;
+  if(!playing||paused||P.dead||document.pointerLockElement!==renderer.domElement) return;
+  const sens=0.0021*SETTINGS.mouseSens*lerp(1,SETTINGS.mouseAdsSens,P.aim);
+  const iy=SETTINGS.invertY?-1:1;
+  P.yaw-=e.movementX*sens; P.pitch-=e.movementY*sens*iy;
+  P.pitch=clamp(P.pitch,-1.45,1.45);
+  P.swayX=clamp(P.swayX+e.movementX*0.00018*SETTINGS.mouseSens,-0.05,0.05);
+  P.swayY=clamp(P.swayY+e.movementY*0.00018*SETTINGS.mouseSens*iy,-0.05,0.05);
+});
+document.addEventListener('pointerlockchange',()=>{
+  if(SETTINGS.control==='touch') return;
+  const locked=document.pointerLockElement===renderer.domElement;
+  if(locked){ paused=false; $('pause').classList.remove('show'); }
+  else if(playing&&!P.dead&&!HASH.autostart){
+    if(typeof pauseGame === 'function') pauseGame();
+    else { paused=true; mouseL=false; mouseR=false; $('pause').classList.add('show'); }
+  }
+});
+function lock(){ initAudio(); try{ const p=renderer.domElement.requestPointerLock(); if(p&&p.catch) p.catch(()=>{}); }catch(err){} }
+
+function beginGame(save){
+  enemies.forEach(e=>scene.remove(e.group)); enemies.length=0; enemyParts.length=0;
+  clearBloodPools();
+  Object.assign(P,{x:0,y:0,z:26,vy:0,vx:0,vz:0,yaw:0,pitch:0,hp:100,onGround:true,crouch:0,lean:0,mag:30,res:120,reload:0,fireCd:0,aim:0,kick:0,bloom:0,recoilV:0,recoilH:0,dead:false,deadT:0,hurt:0,camY:1.65});
+  Object.assign(stats,{shots:0,hits:0,kills:0,heads:0,wave:0,time:0});
+  Object.assign(TI,{mx:0,my:0,fire:false,aim:false,sprint:false,crouch:false,leanL:false,leanR:false,jumpReq:false});
+  battery=100; flashOn=true; flash.visible=true; $('fl').textContent='开';
+  $('hud').style.display='block'; $('feed').innerHTML='';
+  playing=true; paused=false; waveActive=false; waveCountdown=2.2;
+  document.body.classList.toggle('touchmode', SETTINGS.control==='touch');
+  if(save && typeof applySaveData === 'function'){
+    applySaveData(save);
+  } else {
+    showMsg('任务开始','记录仪已开启 · 保持警惕',2800);
+  }
+  if(typeof resetAutoSaveTimer === 'function') resetAutoSaveTimer();
+  if(typeof showTouchUI === 'function') showTouchUI(SETTINGS.control==='touch');
+  if(typeof syncTouchToggles === 'function') syncTouchToggles();
+}
+
+/* ============ 主循环 ============ */
+const clock=new THREE.Clock();
+let elapsed=0, lastHP=-1, lastMag=-1, lastRes=-1;
+function updatePlayer(dt){
+  if(TI.jumpReq){
+    TI.jumpReq=false;
+    if(P.onGround&&P.crouch<0.5){ P.vy=6.4; P.onGround=false; }
+  }
+  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-TI.my;
+  const s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+TI.mx;
+  const mag=Math.min(1,Math.hypot(f,s));
+  if(TI.sprint && f<=0.2){ TI.sprint=false; if(typeof syncTouchToggles==='function') syncTouchToggles(); }
+  const aimHeld=mouseR||TI.aim;
+  const wantCrouch=keys.KeyC||keys.ControlLeft||TI.crouch;
+  P.crouch=lerp(P.crouch,wantCrouch?1:0,Math.min(1,dt*10));
+  const sprint=(keys.ShiftLeft||TI.sprint)&&f>0.3&&!aimHeld&&P.crouch<0.4&&P.reload<=0;
+  let speed=sprint?6.6:4.2; speed=lerp(speed,2.0,P.crouch); if(aimHeld) speed*=0.62;
+  let tvx=0,tvz=0;
+  if(mag>0.01){ const l=Math.hypot(f,s)||1; const ff=f/l, ss=s/l; const spEff=speed*mag; tvx=(-Math.sin(P.yaw)*ff+Math.cos(P.yaw)*ss)*spEff; tvz=(-Math.cos(P.yaw)*ff-Math.sin(P.yaw)*ss)*spEff; }
+  const acc=P.onGround?12:2.5;
+  P.vx=lerp(P.vx,tvx,Math.min(1,dt*acc)); P.vz=lerp(P.vz,tvz,Math.min(1,dt*acc));
+  const h=lerp(1.75,1.05,P.crouch);
+  moveBody(P,P.vx*dt,P.vz*dt,R_PLAYER,h);
+  stepVertical(P,dt,R_PLAYER);
+  const wantLean=(keys.KeyE||TI.leanR?1:0)-(keys.KeyQ||TI.leanL?1:0);
+  P.lean=lerp(P.lean,wantLean,Math.min(1,dt*9));
+  P.aim=lerp(P.aim,(aimHeld&&P.reload<=0&&!sprint)?1:0,Math.min(1,dt*11));
+  P.fireCd-=dt;
+  if(P.reload>0){
+    P.reload-=dt;
+    if(P.reload<=0){ const need=30-P.mag, take=Math.min(need,P.res); P.mag+=take; P.res-=take; }
+  }
+  P.bloom=Math.max(0,P.bloom-dt*0.02);
+  if((mouseL||TI.fire)&&!sprint) shoot();
+  P.kick=Math.max(0,P.kick-dt*14);
+  P.recoilV=lerp(P.recoilV,0,Math.min(1,dt*6)); P.recoilH=lerp(P.recoilH,0,Math.min(1,dt*6));
+  const sp=Math.hypot(P.vx,P.vz);
+  P.bobAmp=lerp(P.bobAmp,P.onGround?Math.min(sp/6,1.2):0,Math.min(1,dt*8));
+  const prev=P.bob; P.bob+=sp*dt*(sprint?1.55:1.7);
+  if(P.onGround&&sp>1.2&&Math.floor(prev/Math.PI)!==Math.floor(P.bob/Math.PI)) sfxStep(sprint?0.3:0.18);
+  const targetY=lerp(1.65,1.05,P.crouch);
+  P.camY=lerp(P.camY,targetY,Math.min(1,dt*14));
+  const bobY=Math.sin(P.bob*2)*0.035*P.bobAmp*(1-P.aim*0.6), bobX=Math.cos(P.bob)*0.03*P.bobAmp*(1-P.aim*0.6);
+  const rightX=Math.cos(P.yaw), rightZ=-Math.sin(P.yaw);
+  let leanOff=P.lean*0.45;
+  if(Math.abs(leanOff)>0.01 && blockedAt(P.x+rightX*leanOff,P.z+rightZ*leanOff,0.12,P.y,1.5)) leanOff*=0.2;
+  camera.position.set(P.x+rightX*(leanOff+bobX*0.5),P.y+P.camY+bobY,P.z+rightZ*(leanOff+bobX*0.5));
+  const pitchV=P.pitch+P.recoilV*2.2;
+  camera.rotation.set(pitchV, P.yaw+P.recoilH, -P.lean*0.2+bobX*0.1);
+  const fov=lerp(BASE_FOV,AIM_FOV,P.aim)+(sprint?5:0);
+  if(Math.abs(camera.fov-fov)>0.01){ camera.fov=lerp(camera.fov,fov,Math.min(1,dt*14)); camera.updateProjectionMatrix(); }
+
+  P.swayX=lerp(P.swayX,0,Math.min(1,dt*8)); P.swayY=lerp(P.swayY,0,Math.min(1,dt*8));
+  const rProg=P.reload>0?clamp(1-P.reload/2.0,0,1):0;
+  const rl=P.reload>0?Math.sin(Math.PI*rProg):0;
+  if(gunMagGroup){
+    let magDrop=0;
+    if(P.reload>0){
+      if(rProg>0.12&&rProg<0.45) magDrop=Math.sin((rProg-0.12)/0.33*Math.PI*0.5);
+      else if(rProg>=0.45&&rProg<0.78) magDrop=Math.cos((rProg-0.45)/0.33*Math.PI*0.5);
+    }
+    gunMagGroup.position.set(0,-magDrop*0.22,magDrop*0.04);
+  }
+  const hipX=0.19,hipY=-0.19,hipZ=-0.37, aimX=0,aimY=-OPTIC_Y,aimZ=-0.24;
+  let gx=lerp(hipX,aimX,P.aim), gy=lerp(hipY,aimY,P.aim), gz=lerp(hipZ,aimZ,P.aim);
+  gx+=bobX*0.65*(1-P.aim*0.75)+P.swayX*0.75;
+  gy+=bobY*0.75*(1-P.aim*0.75)-P.swayY*0.75-rl*0.12;
+  gz+=P.kick*0.011;
+  const sprintK=sprint?1:0; gun.userData.sp=lerp(gun.userData.sp||0,sprintK,Math.min(1,dt*9));
+  gx+=-0.08*gun.userData.sp; gy+=-0.04*gun.userData.sp;
+  gun.position.set(gx,gy,gz);
+  gun.rotation.set(P.recoilV*2.6+rl*0.65-P.swayY*0.45, gun.userData.sp*0.7-P.swayX*0.55, rl*0.48+P.lean*-0.04*(1-P.aim));
+
+  muzzleT-=dt; const mo=muzzleT>0?1:0; muzzleSprite.material.opacity=mo; muzzleLight.intensity=mo*28;
+  const ms=0.28+Math.random()*0.2; muzzleSprite.scale.set(ms,ms,ms);
+}
+
+function updateHUD(){
+  const now=new Date(); const p2=n=>String(n).padStart(2,'0');
+  $('clock').textContent=now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate())+' '+p2(now.getHours())+':'+p2(now.getMinutes())+':'+p2(now.getSeconds());
+  $('dot').style.opacity=(Math.floor(elapsed*1.2)%2===0)?1:0.1;
+  $('mtime').textContent=fmtTime(stats.time);
+  $('batt').textContent=Math.max(1,Math.floor(battery));
+  const hp=Math.ceil(P.hp);
+  if(hp!==lastHP){ lastHP=hp; $('hpnum').textContent=hp; $('hpbar').style.width=hp+'%'; $('hpbar').style.background=hp<30?'#e04646':'#d8e6d0'; }
+  if(P.mag!==lastMag||P.res!==lastRes){ lastMag=P.mag; lastRes=P.res; $('mag').textContent=P.mag; $('res').textContent=P.res; $('mag').style.color=P.mag<=8?'#ff7a5a':''; }
+  $('waveN').textContent=stats.wave; $('left').textContent=aliveCount();
+  $('cross').style.opacity=1-P.aim;
+  const low=P.hp<30?(0.5+0.5*Math.sin(elapsed*6))*(1-P.hp/30):0;
+  $('lowhp').style.opacity=low; $('flash').style.opacity=P.hurt*0.8;
+}
+
+function frame(){
+  requestAnimationFrame(frame);
+  const dt=Math.min(clock.getDelta(),0.05); elapsed+=dt;
+  if(playing&&!paused){
+    stats.time+=dt; battery-=dt*0.01;
+    if(!P.dead) updatePlayer(dt);
+    else {
+      P.deadT+=dt; P.camY=lerp(P.camY,0.25,Math.min(1,dt*3));
+      camera.position.y=P.y+P.camY; camera.rotation.z=lerp(camera.rotation.z,0.9,Math.min(1,dt*2.5));
+      camera.rotation.x=lerp(camera.rotation.x,-0.3,Math.min(1,dt*2));
+    }
+    enemies.forEach(e=>updEnemy(e,dt));
+    if(!P.dead){
+      if(waveActive&&aliveCount()===0){
+        waveActive=false; waveCountdown=5;
+        P.hp=Math.min(100,P.hp+30); P.res=Math.min(240,P.res+60);
+        showMsg('区域已清除','补给到位 · 生命 +30 · 弹药 +60',3500);
+      }
+      if(!waveActive){ waveCountdown-=dt; if(waveCountdown<=0) startWave(); }
+      if(P.hp<30&&P.hp>0){ heartT-=dt; if(heartT<=0){ sfxHeart(); heartT=0.95; } }
+    }
+    clearCorpses();
+    P.hurt=Math.max(0,P.hurt-dt*0.9);
+  } else if(!playing){
+    camera.position.set(Math.sin(elapsed*0.16)*2.2, 2.25, 25.5);
+    camera.rotation.set(-0.08, Math.sin(elapsed*0.12)*0.18, 0);
+  }
+  // 火花、曳光、抛壳与血泊扩散
+  for(const s of sparks){ if(!s.m.visible) continue; s.life-=dt; if(s.life<=0){ s.m.visible=false; continue; } s.v.y-=9*dt; s.m.position.addScaledVector(s.v,dt); }
+  for(const sh of shells){
+    if(!sh.m.visible) continue;
+    sh.life-=dt; if(sh.life<=0){ sh.m.visible=false; continue; }
+    sh.v.y-=12*dt; sh.m.position.addScaledVector(sh.v,dt);
+    sh.m.rotation.x+=sh.rv.x*dt; sh.m.rotation.y+=sh.rv.y*dt; sh.m.rotation.z+=sh.rv.z*dt;
+    if(sh.m.position.y < sh.floorY){ sh.m.position.y=sh.floorY; sh.v.y*=-0.38; sh.v.x*=0.65; sh.v.z*=0.65; sh.rv.multiplyScalar(0.5); }
+  }
+  for(const t of tracers){ if(!t.l.visible) continue; t.life-=dt; if(t.life<=0) t.l.visible=false; }
+  for(const b of bloodPools){ if(!b.m.visible||b.s>=b.target) continue; b.s=Math.min(b.target,b.s+dt*0.42); b.m.scale.set(b.s,1,b.s); }
+  for(const l of lamps){
+    l.t+=dt; let k=1;
+    if(l.flicker){ if(l.off>0){ l.off-=dt; k=Math.random()<0.5?0.05:0.5; } else if(Math.random()<dt*0.5) l.off=rand(0.1,0.5); else k=0.95+Math.sin(l.t*37)*0.05; }
+    else k=0.97+Math.sin(l.t*13+l.base)*0.03;
+    l.L.intensity=l.base*k; l.bulbMat.color.setScalar(clamp(k+0.1,0.15,1));
+  }
+  updateHUD();
+  bodycamPass.uniforms.time.value=elapsed;
+  bodycamPass.uniforms.hurt.value=P.hurt;
+  bodycamPass.uniforms.flash.value=muzzleT>0?1:0;
+  composer.render();
+}
+addEventListener('resize',()=>{
+  renderer.setSize(innerWidth,innerHeight); composer.setSize(innerWidth,innerHeight);
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  bodycamPass.uniforms.res.value.set(innerWidth,innerHeight);
+});
+
+/* ============ 提示条、持久化双存储（localStorage + IndexedDB）、触控、键位编辑与开机流程 ============ */
+const SAVE_KEY = 'nwc_save_v1_' + DEVICE_ID;
+const SETTINGS_KEY = 'nwc_settings_v1';
+const AUTO_SAVE_MS = 5 * 60 * 1000;
+
+function toast(txt, dur){
+  const el = $('toast');
+  if(!el) return;
+  el.textContent = txt;
+  el.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>el.classList.remove('on'), dur || 2200);
+}
+
+function fmtDateTime(ts){
+  const d = new Date(ts), p2 = n => String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds());
+}
+function fmtHMS(ts){
+  const d = new Date(ts), p2 = n => String(n).padStart(2,'0');
+  return p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds());
+}
+
+/* ---- IndexedDB 双保险异步镜像 ---- */
+let _idbProm = null;
+function openIDB(){
+  if(_idbProm) return _idbProm;
+  _idbProm = new Promise(resolve=>{
+    try{
+      if(!window.indexedDB){ resolve(null); return; }
+      const req = indexedDB.open('nwc_db', 1);
+      req.onupgradeneeded = ()=>{
+        try{
+          const db = req.result;
+          if(!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+        }catch(e){}
+      };
+      req.onsuccess = ()=>resolve(req.result);
+      req.onerror = ()=>resolve(null);
+      req.onblocked = ()=>resolve(null);
+    }catch(e){ resolve(null); }
+  });
+  return _idbProm;
+}
+function idbPut(key, val){
+  return openIDB().then(db=>{
+    if(!db) return false;
+    return new Promise(resolve=>{
+      try{
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(val, key);
+        tx.oncomplete = ()=>resolve(true);
+        tx.onerror = ()=>resolve(false);
+      }catch(e){ resolve(false); }
+    });
+  });
+}
+function idbGet(key){
+  return openIDB().then(db=>{
+    if(!db) return null;
+    return new Promise(resolve=>{
+      try{
+        const tx = db.transaction('kv', 'readonly');
+        const req = tx.objectStore('kv').get(key);
+        req.onsuccess = ()=>resolve(req.result || null);
+        req.onerror = ()=>resolve(null);
+      }catch(e){ resolve(null); }
+    });
+  });
+}
+
+// 申请浏览器持久化存储权限（防止系统清理回收）
+try{
+  if(navigator.storage && navigator.storage.persist){
+    navigator.storage.persist().catch(()=>{});
+  }
+}catch(e){}
+
+function saveSettings(silent){
+  LS_set(SETTINGS_KEY, SETTINGS);
+  idbPut(SETTINGS_KEY, Object.assign({}, SETTINGS));
+  if(!silent) toast('设置已保存', 1500);
+}
+let _setSaveT = 0;
+function saveSettingsSoon(){
+  clearTimeout(_setSaveT);
+  _setSaveT = setTimeout(()=>saveSettings(false), 400);
+}
+
+function readLocalSave(){
+  const s = LS_get(SAVE_KEY);
+  return (s && s.v === 1 && s.player) ? s : null;
+}
+function hasSave(){ return !!readLocalSave(); }
+
+/* ---- 存档构建、保存、读档与每 5 分钟自动保存 ---- */
+let lastSaveAt = (readLocalSave() && readLocalSave().savedAt) || 0;
+let nextAutoAt = Date.now() + AUTO_SAVE_MS;
+function resetAutoSaveTimer(){ nextAutoAt = Date.now() + AUTO_SAVE_MS; }
+
+function buildSaveData(){
+  return {
+    v: 1,
+    deviceId: DEVICE_ID,
+    savedAt: Date.now(),
+    player: {
+      x:P.x, y:P.y, z:P.z, yaw:P.yaw, pitch:P.pitch,
+      hp:P.hp, mag:P.mag, res:P.res, crouch:P.crouch>0.5?1:0
+    },
+    battery: battery,
+    flashOn: flashOn,
+    stats: Object.assign({}, stats),
+    waveActive: waveActive,
+    waveCountdown: waveCountdown,
+    enemies: enemies.filter(e=>!e.dead).map(e=>({
+      x:e.x, y:e.y, z:e.z, yaw:e.yaw, hp:e.hp,
+      ammo:e.ammo, maxAmmo:e.maxAmmo, state:e.state
+    }))
+  };
+}
+
+function saveGame(kind){
+  if(!playing || P.dead) return false;
+  const data = buildSaveData();
+  const ok = LS_set(SAVE_KEY, data);
+  idbPut(SAVE_KEY, data);
+  if(!ok){
+    if(kind !== 'exit') toast('存档失败：存储空间不可用', 2600);
+    return false;
+  }
+  lastSaveAt = data.savedAt;
+  if(kind === 'auto') nextAutoAt = Date.now() + AUTO_SAVE_MS;
+  if(kind !== 'exit'){
+    toast((kind === 'auto' ? '已自动保存 · ' : '已手动保存 · ') + fmtHMS(lastSaveAt), 2300);
+  }
+  refreshMenuSaveInfo();
+  updatePauseSaveInfo();
+  return true;
+}
+
+function applySaveData(s){
+  if(!s || !s.player) return;
+  Object.assign(P, s.player, {vx:0, vy:0, vz:0, reload:0, fireCd:0, dead:false, deadT:0, hurt:0});
+  P.camY = lerp(1.65, 1.05, P.crouch || 0);
+  if(s.stats) Object.assign(stats, s.stats);
+  battery = typeof s.battery === 'number' ? s.battery : 100;
+  flashOn = s.flashOn !== false;
+  flash.visible = flashOn;
+  $('fl').textContent = flashOn ? '开' : '关';
+
+  enemies.forEach(e=>scene.remove(e.group));
+  enemies.length = 0; enemyParts.length = 0;
+  (s.enemies || []).forEach(es=>{
+    const e = makeEnemy(es.x, es.y || 0, es.z, Math.max(1, stats.wave || 1));
+    e.hp = es.hp || 100;
+    if(es.maxAmmo) e.maxAmmo = es.maxAmmo;
+    e.ammo = typeof es.ammo === 'number' ? es.ammo : e.maxAmmo;
+    e.yaw = es.yaw || 0;
+    e.state = es.state === 'patrol' ? 'patrol' : 'alert';
+    if(e.state === 'alert'){ e.lk.x = P.x; e.lk.z = P.z; e.react = 0.45; }
+    e.wp = randomWP();
+    e.group.position.set(e.x, e.y, e.z);
+    e.group.rotation.y = e.yaw;
+    syncEnemyVisuals(e, 0.016);
+    enemies.push(e);
+  });
+
+  waveActive = !!s.waveActive;
+  waveCountdown = typeof s.waveCountdown === 'number' ? s.waveCountdown : 3;
+  if(waveActive && enemies.length === 0){ waveActive = false; waveCountdown = 3; }
+  lastHP = -1; lastMag = -1; lastRes = -1;
+  lastSaveAt = s.savedAt || lastSaveAt;
+  toast('已读取存档 · ' + fmtDateTime(s.savedAt || Date.now()), 2600);
+  showMsg('继续任务', '第 ' + Math.max(1, stats.wave || 1) + ' 波 · 记录恢复', 2400);
+}
+
+// 每秒心跳：负责 5 分钟自动存档与暂停页倒计时刷新
+setInterval(()=>{
+  if(playing && !P.dead){
+    if(paused){
+      nextAutoAt += 1000;
+      updatePauseSaveInfo();
+    } else if(Date.now() >= nextAutoAt){
+      saveGame('auto');
+    }
+  }
+}, 1000);
+
+// 切后台 / 关标签页 / 关浏览器时自动落盘保护
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'hidden' && playing && !P.dead) saveGame('exit');
+});
+addEventListener('pagehide', ()=>{ if(playing && !P.dead) saveGame('exit'); });
+addEventListener('beforeunload', ()=>{ if(playing && !P.dead) saveGame('exit'); });
+
+/* ---- 触控布局与多点触控交互 ---- */
+const DEFAULT_LAYOUT = {
+  joy:   {x:0.15, y:0.70, size:150, s:1},
+  fire:  {x:0.86, y:0.62, size:100, s:1},
+  aim:   {x:0.73, y:0.76, size:70,  s:1},
+  reload:{x:0.93, y:0.38, size:60,  s:1},
+  jump:  {x:0.94, y:0.84, size:64,  s:1},
+  crouch:{x:0.82, y:0.90, size:58,  s:1},
+  sprint:{x:0.15, y:0.36, size:58,  s:1},
+  leanL: {x:0.66, y:0.16, size:52,  s:1},
+  leanR: {x:0.76, y:0.16, size:52,  s:1},
+  flash: {x:0.90, y:0.16, size:50,  s:1},
+  pause: {x:0.50, y:0.07, size:46,  s:1}
+};
+
+function getLayout(){
+  const out = {};
+  const custom = SETTINGS.layout || {};
+  Object.keys(DEFAULT_LAYOUT).forEach(id=>{
+    const d = DEFAULT_LAYOUT[id], c = custom[id] || {};
+    out[id] = {
+      x: typeof c.x === 'number' ? clamp(c.x, 0.04, 0.96) : d.x,
+      y: typeof c.y === 'number' ? clamp(c.y, 0.06, 0.94) : d.y,
+      size: d.size,
+      s: typeof c.s === 'number' ? clamp(c.s, 0.6, 1.8) : 1
+    };
+  });
+  return out;
+}
+
+function applyLayout(L){
+  L = L || getLayout();
+  document.documentElement.style.setProperty('--topa', String(SETTINGS.touchOpacity));
+  document.querySelectorAll('#touch .tctl').forEach(el=>{
+    const id = el.dataset.id;
+    const it = L[id];
+    if(!it) return;
+    const px = it.size * (it.s || 1);
+    el.style.left = (it.x * innerWidth) + 'px';
+    el.style.top  = (it.y * innerHeight) + 'px';
+    el.style.width = px + 'px';
+    el.style.height = px + 'px';
+    if(id !== 'joy') el.style.fontSize = Math.round(12.5 * Math.sqrt(it.s || 1)) + 'px';
+  });
+}
+
+let editingLayout = false;
+function checkOrientation(){
+  const rot = $('rotate');
+  if(!rot) return;
+  const isPortrait = innerHeight > innerWidth * 1.06;
+  if(SETTINGS.control === 'touch' && playing && !P.dead && !editingLayout && isPortrait){
+    rot.classList.add('show');
+    if(!paused) pauseGame();
+  } else {
+    rot.classList.remove('show');
+  }
+}
+
+function showTouchUI(on){
+  const el = $('touch');
+  if(!el) return;
+  const vis = !!(on && SETTINGS.control === 'touch' && playing && !paused && !P.dead);
+  el.style.display = vis ? 'block' : 'none';
+  if(vis) applyLayout(getLayout());
+  checkOrientation();
+}
+
+function syncTouchToggles(){
+  document.querySelectorAll('#touch .tbtn').forEach(btn=>{
+    const id = btn.dataset.id;
+    let active = false;
+    if(id === 'aim') active = TI.aim;
+    else if(id === 'crouch') active = TI.crouch;
+    else if(id === 'sprint') active = TI.sprint;
+    else if(id === 'leanL') active = TI.leanL;
+    else if(id === 'leanR') active = TI.leanR;
+    else if(id === 'fire') active = TI.fire;
+    else if(id === 'flash') active = flashOn;
+    btn.classList.toggle('on', !!active);
+  });
+}
+
+// 阻止移动端长按菜单、双指缩放与橡皮筋滚动（保留设置弹窗和滑块手势）
+['contextmenu','gesturestart','dblclick'].forEach(ev=>{
+  $('touch').addEventListener(ev, e=>e.preventDefault(), {passive:false});
+});
+document.addEventListener('touchmove', e=>{
+  if(!e.target.closest('.screen, .set-panel, #leBar')) e.preventDefault();
+}, {passive:false});
+
+// 虚拟摇杆多指追踪
+{
+  const joy = $('joy'), knob = $('joyKnob');
+  let joyPid = null, cx = 0, cy = 0, maxR = 60, autoSprintT = 0;
+  function resetJoy(){
+    joyPid = null; TI.mx = 0; TI.my = 0;
+    clearTimeout(autoSprintT); autoSprintT = 0;
+    knob.style.transform = 'translate(0px,0px)';
+  }
+  function moveJoy(clientX, clientY){
+    let dx = clientX - cx, dy = clientY - cy;
+    const d = Math.hypot(dx, dy);
+    if(d > maxR){ dx = dx / d * maxR; dy = dy / d * maxR; }
+    knob.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+    const nx = dx / (maxR || 1), ny = dy / (maxR || 1);
+    const nmag = Math.hypot(nx, ny);
+    if(nmag < 0.12){ TI.mx = 0; TI.my = 0; }
+    else { TI.mx = nx; TI.my = ny; }
+    if(-TI.my > 0.92){
+      if(!TI.sprint && !autoSprintT){
+        autoSprintT = setTimeout(()=>{
+          autoSprintT = 0;
+          if(joyPid !== null && -TI.my > 0.88){ TI.sprint = true; TI.crouch = false; syncTouchToggles(); }
+        }, 350);
+      }
+    } else if(autoSprintT){ clearTimeout(autoSprintT); autoSprintT = 0; }
+  }
+  joy.addEventListener('pointerdown', e=>{
+    if(editingLayout) return;
+    e.preventDefault(); initAudio();
+    if(joyPid !== null) return;
+    joyPid = e.pointerId;
+    try{ joy.setPointerCapture(e.pointerId); }catch(err){}
+    const r = joy.getBoundingClientRect();
+    cx = r.left + r.width / 2; cy = r.top + r.height / 2;
+    maxR = Math.max(24, r.width * 0.42);
+    moveJoy(e.clientX, e.clientY);
+  });
+  joy.addEventListener('pointermove', e=>{
+    if(editingLayout || e.pointerId !== joyPid) return;
+    e.preventDefault();
+    moveJoy(e.clientX, e.clientY);
+  });
+  joy.addEventListener('pointerup', e=>{ if(e.pointerId === joyPid) resetJoy(); });
+  joy.addEventListener('pointercancel', e=>{ if(e.pointerId === joyPid) resetJoy(); });
+}
+
+// 右半屏视角滑动 + 开火键边按边拖动瞄准
+const lookPts = new Map();
+const firePids = new Set();
+function applyTouchLook(dx, dy){
+  if(!playing || paused || P.dead) return;
+  const sens = 0.0055 * SETTINGS.touchSens * lerp(1, SETTINGS.touchAdsSens, P.aim);
+  const iy = SETTINGS.invertY ? -1 : 1;
+  P.yaw -= dx * sens;
+  P.pitch = clamp(P.pitch - dy * sens * iy, -1.45, 1.45);
+  P.swayX = clamp(P.swayX + dx * 0.00024 * SETTINGS.touchSens, -0.05, 0.05);
+  P.swayY = clamp(P.swayY + dy * 0.00024 * SETTINGS.touchSens * iy, -0.05, 0.05);
+}
+{
+  const lz = $('lookZone');
+  lz.addEventListener('pointerdown', e=>{
+    if(editingLayout) return;
+    e.preventDefault(); initAudio();
+    try{ lz.setPointerCapture(e.pointerId); }catch(err){}
+    lookPts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  });
+  lz.addEventListener('pointermove', e=>{
+    if(editingLayout) return;
+    const prev = lookPts.get(e.pointerId);
+    if(!prev) return;
+    e.preventDefault();
+    applyTouchLook(e.clientX - prev.x, e.clientY - prev.y);
+    prev.x = e.clientX; prev.y = e.clientY;
+  });
+  const endLook = e=>{ lookPts.delete(e.pointerId); };
+  lz.addEventListener('pointerup', endLook);
+  lz.addEventListener('pointercancel', endLook);
+}
+
+// 触控功能按键绑定
+document.querySelectorAll('#touch .tbtn').forEach(btn=>{
+  const id = btn.dataset.id;
+  btn.addEventListener('pointerdown', e=>{
+    if(editingLayout) return;
+    e.preventDefault(); e.stopPropagation(); initAudio();
+    try{ btn.setPointerCapture(e.pointerId); }catch(err){}
+    if(id === 'fire'){
+      firePids.add(e.pointerId);
+      lookPts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+      TI.fire = true; syncTouchToggles();
+    } else if(id === 'leanL' || id === 'leanR'){
+      TI[id] = true; syncTouchToggles();
+    } else if(id === 'aim'){
+      TI.aim = !TI.aim; sfxClick(); syncTouchToggles();
+    } else if(id === 'crouch'){
+      TI.crouch = !TI.crouch; if(TI.crouch) TI.sprint = false; sfxClick(); syncTouchToggles();
+    } else if(id === 'sprint'){
+      TI.sprint = !TI.sprint; if(TI.sprint) TI.crouch = false; sfxClick(); syncTouchToggles();
+    } else if(id === 'reload'){
+      tryReload();
+    } else if(id === 'jump'){
+      if(TI.crouch){ TI.crouch = false; syncTouchToggles(); }
+      TI.jumpReq = true;
+    } else if(id === 'flash'){
+      toggleFlash();
+    } else if(id === 'pause'){
+      pauseGame();
+    }
+  });
+  btn.addEventListener('pointermove', e=>{
+    if(editingLayout || id !== 'fire') return;
+    const prev = lookPts.get(e.pointerId);
+    if(!prev) return;
+    e.preventDefault();
+    applyTouchLook(e.clientX - prev.x, e.clientY - prev.y);
+    prev.x = e.clientX; prev.y = e.clientY;
+  });
+  const release = e=>{
+    if(editingLayout) return;
+    if(id === 'fire'){
+      firePids.delete(e.pointerId);
+      lookPts.delete(e.pointerId);
+      TI.fire = firePids.size > 0;
+      syncTouchToggles();
+    } else if(id === 'leanL' || id === 'leanR'){
+      TI[id] = false; syncTouchToggles();
+    }
+  };
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+});
+
+/* ---- 触控键位可视化自定义编辑器 ---- */
+{
+  let workLayout = null, selId = 'fire', dragInfo = null;
+  function selectCtl(id){
+    selId = id;
+    document.querySelectorAll('#touch .tctl').forEach(el=>{
+      const match = el.dataset.id === id;
+      el.classList.toggle('sel', match);
+      if(match) $('leName').textContent = el.dataset.label || id;
+    });
+    const s = (workLayout && workLayout[id]) ? workLayout[id].s : 1;
+    $('leSize').value = s;
+    $('leSizeVal').textContent = Number(s).toFixed(2) + 'x';
+  }
+  window.openLayoutEditor = function(){
+    editingLayout = true;
+    workLayout = getLayout();
+    $('settings').classList.remove('show');
+    $('layoutEditor').classList.add('show');
+    document.body.classList.add('editing-layout');
+    applyLayout(workLayout);
+    selectCtl('fire');
+  };
+  function closeLayoutEditor(){
+    editingLayout = false;
+    dragInfo = null;
+    document.body.classList.remove('editing-layout');
+    document.querySelectorAll('#touch .tctl').forEach(el=>el.classList.remove('sel'));
+    $('layoutEditor').classList.remove('show');
+    showTouchUI(playing && !paused && !P.dead);
+    openSettings(settingsReturnTo);
+  }
+  document.querySelectorAll('#touch .tctl').forEach(el=>{
+    el.addEventListener('pointerdown', e=>{
+      if(!editingLayout) return;
+      e.preventDefault(); e.stopPropagation();
+      const id = el.dataset.id;
+      selectCtl(id);
+      try{ el.setPointerCapture(e.pointerId); }catch(err){}
+      dragInfo = {pid:e.pointerId, id, sx:e.clientX, sy:e.clientY, ox:workLayout[id].x, oy:workLayout[id].y};
+    });
+    el.addEventListener('pointermove', e=>{
+      if(!editingLayout || !dragInfo || e.pointerId !== dragInfo.pid) return;
+      e.preventDefault();
+      const it = workLayout[dragInfo.id];
+      it.x = clamp(dragInfo.ox + (e.clientX - dragInfo.sx) / innerWidth, 0.04, 0.96);
+      it.y = clamp(dragInfo.oy + (e.clientY - dragInfo.sy) / innerHeight, 0.06, 0.94);
+      applyLayout(workLayout);
+    });
+    const endDrag = e=>{ if(dragInfo && e.pointerId === dragInfo.pid) dragInfo = null; };
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
+  });
+  $('leSize').addEventListener('input', e=>{
+    if(!workLayout || !workLayout[selId]) return;
+    const v = clamp(parseFloat(e.target.value) || 1, 0.6, 1.8);
+    workLayout[selId].s = v;
+    $('leSizeVal').textContent = v.toFixed(2) + 'x';
+    applyLayout(workLayout);
+  });
+  $('leReset').onclick = ()=>{
+    SETTINGS.layout = null;
+    workLayout = getLayout();
+    applyLayout(workLayout);
+    selectCtl(selId);
+    toast('已恢复默认键位', 1400);
+  };
+  $('leCancel').onclick = ()=>{
+    applyLayout(getLayout());
+    closeLayoutEditor();
+  };
+  $('leSave').onclick = ()=>{
+    const out = {};
+    Object.keys(workLayout).forEach(k=>{
+      out[k] = {
+        x: Number(workLayout[k].x.toFixed(4)),
+        y: Number(workLayout[k].y.toFixed(4)),
+        s: Number(workLayout[k].s.toFixed(2))
+      };
+    });
+    SETTINGS.layout = out;
+    saveSettings(true);
+    toast('自定义键位已保存', 1800);
+    closeLayoutEditor();
+  };
+}
+
+/* ---- 界面流转、设置面板、暂停与读档 ---- */
+function hideAllScreens(){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('show'));
+}
+function showScreen(id){
+  hideAllScreens();
+  const el = $(id);
+  if(el) el.classList.add('show');
+}
+
+function refreshMenuSaveInfo(){
+  const sv = readLocalSave();
+  const cBtn = $('continueBtn'), sInfo = $('saveInfo');
+  if(sv){
+    cBtn.style.display = 'inline-block';
+    cBtn.disabled = !assetsReady;
+    const w = (sv.stats && sv.stats.wave) || 1;
+    const k = (sv.stats && sv.stats.kills) || 0;
+    sInfo.textContent = '本机存档：' + fmtDateTime(sv.savedAt) + ' · 第 ' + w + ' 波 · 击杀 ' + k;
+  } else {
+    cBtn.style.display = 'none';
+    sInfo.textContent = '';
+  }
+  const isTouch = SETTINGS.control === 'touch';
+  $('keysKbm').style.display = isTouch ? 'none' : 'grid';
+  $('keysTouch').style.display = isTouch ? 'grid' : 'none';
+  document.body.classList.toggle('touchmode', isTouch);
+}
+
+function updatePauseSaveInfo(){
+  const el = $('pauseSaveInfo');
+  if(!el) return;
+  const lastTxt = lastSaveAt ? fmtDateTime(lastSaveAt) : '本次尚未保存';
+  const rem = Math.max(0, Math.ceil((nextAutoAt - Date.now()) / 1000));
+  const mm = String(Math.floor(rem / 60)).padStart(2,'0'), ss = String(rem % 60).padStart(2,'0');
+  el.textContent = '上次保存：' + lastTxt + ' · 距下次自动保存 ' + mm + ':' + ss;
+}
+
+function enterPlay(){
+  initAudio();
+  if(SETTINGS.control === 'touch'){
+    try{
+      const de = document.documentElement;
+      if(!document.fullscreenElement && de.requestFullscreen){
+        de.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+      }
+      if(screen.orientation && screen.orientation.lock){
+        screen.orientation.lock('landscape').catch(()=>{});
+      }
+    }catch(e){}
+    showTouchUI(true);
+  } else {
+    showTouchUI(false);
+    lock();
+  }
+}
+
+function pauseGame(){
+  if(!playing || P.dead) return;
+  paused = true;
+  mouseL = false; mouseR = false;
+  TI.fire = false; TI.leanL = false; TI.leanR = false; TI.mx = 0; TI.my = 0;
+  firePids.clear(); lookPts.clear();
+  showTouchUI(false);
+  updatePauseSaveInfo();
+  $('pause').classList.add('show');
+}
+function resumeGame(){
+  if(!playing || P.dead) return;
+  if(SETTINGS.control === 'touch'){
+    paused = false;
+    $('pause').classList.remove('show');
+    enterPlay();
+  } else {
+    lock();
+    // 若浏览器环境拒绝 PointerLock（例如自动化测试），仍允许继续
+    setTimeout(()=>{
+      if(paused && document.pointerLockElement !== renderer.domElement && HASH.autostart){
+        paused = false; $('pause').classList.remove('show');
+      }
+    }, 150);
+  }
+}
+
+function applyQuality(q){
+  SETTINGS.quality = q;
+  const pr = QUALITY_PR[q] || 1.0;
+  renderer.setPixelRatio(pr);
+  composer.setPixelRatio(pr);
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  flash.castShadow = q !== 'low';
+}
+
+let settingsReturnTo = 'menu';
+function openSettings(from){
+  settingsReturnTo = from || 'menu';
+  showScreen('settings');
+  syncSettingsUI();
+}
+function syncSettingsUI(){
+  $('setCtrlKbm').classList.toggle('act', SETTINGS.control !== 'touch');
+  $('setCtrlTouch').classList.toggle('act', SETTINGS.control === 'touch');
+  $('sMouseSens').value = SETTINGS.mouseSens; $('vMouseSens').textContent = Number(SETTINGS.mouseSens).toFixed(2);
+  $('sMouseAds').value  = SETTINGS.mouseAdsSens; $('vMouseAds').textContent = Number(SETTINGS.mouseAdsSens).toFixed(2);
+  $('sTouchSens').value = SETTINGS.touchSens; $('vTouchSens').textContent = Number(SETTINGS.touchSens).toFixed(2);
+  $('sTouchAds').value  = SETTINGS.touchAdsSens; $('vTouchAds').textContent = Number(SETTINGS.touchAdsSens).toFixed(2);
+  $('sTouchOpa').value  = SETTINGS.touchOpacity; $('vTouchOpa').textContent = Number(SETTINGS.touchOpacity).toFixed(2);
+  $('sInvertY').checked = !!SETTINGS.invertY;
+  $('qHigh').classList.toggle('act', SETTINGS.quality === 'high');
+  $('qMed').classList.toggle('act',  SETTINGS.quality === 'medium');
+  $('qLow').classList.toggle('act',  SETTINGS.quality === 'low');
+  const lastTxt = lastSaveAt ? fmtDateTime(lastSaveAt) : '暂无存档';
+  $('settingsMeta').textContent = '本设备专属存档 ID：' + DEVICE_ID.slice(0,8).toUpperCase() + ' · 上次保存时间：' + lastTxt;
+}
+
+$('setCtrlKbm').onclick = ()=>{
+  SETTINGS.control = 'kbm'; saveSettings(false); syncSettingsUI(); refreshMenuSaveInfo();
+};
+$('setCtrlTouch').onclick = ()=>{
+  SETTINGS.control = 'touch';
+  if(document.pointerLockElement) document.exitPointerLock();
+  saveSettings(false); syncSettingsUI(); refreshMenuSaveInfo();
+};
+function bindRange(id, valId, key, onChg){
+  $(id).addEventListener('input', e=>{
+    const v = parseFloat(e.target.value);
+    SETTINGS[key] = v;
+    $(valId).textContent = v.toFixed(2);
+    if(onChg) onChg(v);
+    saveSettingsSoon();
+  });
+}
+bindRange('sMouseSens','vMouseSens','mouseSens');
+bindRange('sMouseAds','vMouseAds','mouseAdsSens');
+bindRange('sTouchSens','vTouchSens','touchSens');
+bindRange('sTouchAds','vTouchAds','touchAdsSens');
+bindRange('sTouchOpa','vTouchOpa','touchOpacity', ()=>applyLayout(getLayout()));
+$('sInvertY').addEventListener('change', e=>{ SETTINGS.invertY = !!e.target.checked; saveSettings(false); });
+[['qHigh','high'],['qMed','medium'],['qLow','low']].forEach(pair=>{
+  $(pair[0]).onclick = ()=>{ applyQuality(pair[1]); saveSettings(false); syncSettingsUI(); };
+});
+$('editLayoutBtn').onclick = ()=>window.openLayoutEditor();
+$('replayBootBtn').onclick = ()=>playBoot('settings');
+$('settingsBack').onclick = ()=>{
+  showScreen(settingsReturnTo);
+  if(settingsReturnTo === 'menu') refreshMenuSaveInfo();
+  else if(settingsReturnTo === 'pause') updatePauseSaveInfo();
+};
+
+// 主菜单 / 暂停 / 阵亡按钮事件
+$('continueBtn').onclick = ()=>{
+  if(!assetsReady) return;
+  const sv = readLocalSave();
+  if(!sv) return;
+  hideAllScreens();
+  beginGame(sv);
+  enterPlay();
+};
+$('startBtn').onclick = ()=>{
+  if(!assetsReady) return;
+  if(hasSave() && !confirm('开始新游戏？现有存档将在下次自动或手动保存时被覆盖。')) return;
+  hideAllScreens();
+  beginGame(null);
+  enterPlay();
+};
+$('menuSettingsBtn').onclick = ()=>openSettings('menu');
+$('pauseSettingsBtn').onclick = ()=>openSettings('pause');
+$('resumeBtn').onclick = ()=>resumeGame();
+$('saveBtn').onclick = ()=>{ saveGame('manual'); updatePauseSaveInfo(); };
+$('quitBtn').onclick = ()=>{
+  saveGame('manual');
+  playing = false; paused = false;
+  $('hud').style.display = 'none';
+  showTouchUI(false);
+  enemies.forEach(e=>scene.remove(e.group)); enemies.length = 0; enemyParts.length = 0;
+  clearBloodPools();
+  showScreen('menu');
+  refreshMenuSaveInfo();
+};
+$('restartBtn').onclick = ()=>{ hideAllScreens(); beginGame(null); enterPlay(); };
+$('loadSaveBtn').onclick = ()=>{
+  const sv = readLocalSave();
+  hideAllScreens();
+  beginGame(sv);
+  enterPlay();
+};
+
+// 键盘快捷键：F9 手动保存，P 键暂停/继续
+addEventListener('keydown', e=>{
+  if(e.repeat) return;
+  if(e.code === 'F9' && playing && !P.dead){
+    e.preventDefault();
+    saveGame('manual');
+  } else if(e.code === 'KeyP' && playing && !P.dead && !$('settings').classList.contains('show') && !editingLayout){
+    if(paused) resumeGame();
+    else {
+      if(document.pointerLockElement) document.exitPointerLock();
+      pauseGame();
+    }
+  }
+});
+
+addEventListener('resize', ()=>{
+  applyLayout(getLayout());
+  checkOrientation();
+});
+addEventListener('orientationchange', ()=>{
+  setTimeout(()=>{ applyLayout(getLayout()); checkOrientation(); }, 120);
+});
+
+/* ---- 记录仪开机自检动画与首次操作方式选择 ---- */
+let bootTimers = [], bootRaf = 0, bootNext = 'ctrlpick';
+function clearBootTimers(){
+  bootTimers.forEach(t=>clearTimeout(t));
+  bootTimers.length = 0;
+  if(bootRaf){ cancelAnimationFrame(bootRaf); bootRaf = 0; }
+}
+function finishBoot(){
+  clearBootTimers();
+  $('bootNoise').style.opacity = '0';
+  $('bootSkip').style.display = 'none';
+  SETTINGS.bootSeen = true;
+  saveSettings(true);
+  if(bootNext === 'settings'){
+    openSettings(settingsReturnTo);
+  } else if(!SETTINGS.control){
+    openControlPicker();
+  } else {
+    showScreen('menu');
+    refreshMenuSaveInfo();
+  }
+}
+function playBoot(returnTo){
+  clearBootTimers();
+  bootNext = returnTo || (SETTINGS.control ? 'menu' : 'ctrlpick');
+  showScreen('boot');
+  const cv = $('bootNoise'), ctx = cv.getContext('2d');
+  const logo = $('bootLogo'), log = $('bootLog'), rec = $('bootRec'), skip = $('bootSkip');
+  logo.style.opacity = '0'; log.textContent = ''; rec.style.opacity = '0'; skip.style.display = 'none';
+  cv.style.opacity = '0.55';
+
+  let t0 = performance.now();
+  function drawNoise(){
+    const w = cv.width, h = cv.height;
+    const img = ctx.createImageData(w, h), d = img.data;
+    for(let i=0;i<d.length;i+=4){
+      const v = (Math.random()*220)|0;
+      d[i]=v*0.9; d[i+1]=v; d[i+2]=v*0.92; d[i+3]=255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const dt = (performance.now() - t0) / 1000;
+    cv.style.opacity = dt < 0.6 ? '0.58' : '0.07';
+    bootRaf = requestAnimationFrame(drawNoise);
+  }
+  drawNoise();
+  tone({f0:880,f1:880,dur:0.13,vol:0.24,type:'sine',wet:0});
+
+  bootTimers.push(setTimeout(()=>{ logo.style.opacity = '1'; tone({f0:520,f1:780,dur:0.09,vol:0.18,type:'triangle',wet:0}); }, 620));
+  bootTimers.push(setTimeout(()=>{ skip.style.display = 'block'; }, 1500));
+
+  const lines = [
+    '固件版本 v3.2.1 ............ OK',
+    '光学传感器 1/2.8" CMOS ...... OK',
+    '广角镜头校准 140° .......... OK',
+    '存储介质 128GB ............. OK',
+    'GPS 定位 .................. 已锁定',
+    '加密模块 AES-256 ........... OK',
+    '电池 100% ................. OK',
+    '时间同步 ' + fmtDateTime(Date.now())
+  ];
+  lines.forEach((ln, i)=>{
+    bootTimers.push(setTimeout(()=>{
+      log.textContent += (i ? '\n' : '') + '> ' + ln;
+      tone({f0:1350,f1:1180,dur:0.032,vol:0.14,type:'square',wet:0});
+    }, 1950 + i * 380));
+  });
+
+  // 5.2s~6.4s 红色 REC 闪烁 3 次并双音提示
+  [0,1,2].forEach(k=>{
+    bootTimers.push(setTimeout(()=>{
+      rec.style.opacity = '1';
+      tone({f0:k===2?1180:960,f1:k===2?1480:960,dur:0.09,vol:0.22,type:'sine',wet:0});
+    }, 5150 + k * 360));
+    if(k < 2) bootTimers.push(setTimeout(()=>{ rec.style.opacity = '0.15'; }, 5330 + k * 360));
+  });
+  bootTimers.push(setTimeout(()=>finishBoot(), 6450));
+}
+$('bootSkip').onclick = ()=>finishBoot();
+
+function openControlPicker(){
+  $('pickTouch').classList.toggle('rec', !!IS_TOUCH_DEVICE);
+  $('pickKbm').classList.toggle('rec', !IS_TOUCH_DEVICE);
+  showScreen('ctrlpick');
+}
+function chooseControl(mode){
+  initAudio(); sfxClick();
+  SETTINGS.control = mode;
+  SETTINGS.bootSeen = true;
+  saveSettings(true);
+  showScreen('menu');
+  refreshMenuSaveInfo();
+}
+$('pickKbm').onclick = ()=>chooseControl('kbm');
+$('pickTouch').onclick = ()=>chooseControl('touch');
+$('power').addEventListener('pointerdown', e=>{
+  e.preventDefault();
+  initAudio();
+  playBoot();
+});
+
+/* ---- 启动时同步 IndexedDB 备份并决定初始画面 ---- */
+Promise.all([idbGet(SAVE_KEY), idbGet(SETTINGS_KEY)]).then(([idbSave, idbSet])=>{
+  const lsSave = readLocalSave();
+  if(idbSave && idbSave.v === 1 && (!lsSave || (idbSave.savedAt || 0) > (lsSave.savedAt || 0))){
+    LS_set(SAVE_KEY, idbSave);
+    lastSaveAt = idbSave.savedAt || lastSaveAt;
+    refreshMenuSaveInfo();
+  }
+  if(!LS_get(SETTINGS_KEY) && idbSet && idbSet.v === 1){
+    Object.assign(SETTINGS, idbSet);
+    LS_set(SETTINGS_KEY, SETTINGS);
+    applyQuality(SETTINGS.quality);
+    applyLayout(getLayout());
+    refreshMenuSaveInfo();
+  }
+});
+
+applyLayout(getLayout());
+refreshMenuSaveInfo();
+
+if(!HASH.autostart){
+  if(!SETTINGS.bootSeen){
+    showScreen('power');
+  } else if(!SETTINGS.control){
+    openControlPicker();
+  } else {
+    showScreen('menu');
+    refreshMenuSaveInfo();
+  }
+}
+
+/* ---- 自动化运行时自测钩子（仅 #selftest 时激活，正常游玩零影响） ---- */
+function scheduleSelfTest(){
+  let pre = $('selftest');
+  if(!pre){
+    pre = document.createElement('pre');
+    pre.id = 'selftest';
+    pre.style.display = 'none';
+    document.body.appendChild(pre);
+  }
+  const loadedFromSave = !!HASH.loadsave;
+  const startX = P.x;
+  setTimeout(()=>{
+    // 1. 模拟虚拟摇杆横向输入 0.5 秒
+    TI.mx = 0.55;
+    setTimeout(()=>{
+      TI.mx = 0;
+      const moved = Math.abs(P.x - startX) > 0.05;
+      // 2. 切换触控 UI 并应用键位布局
+      SETTINGS.control = 'touch';
+      showTouchUI(true);
+      applyLayout(getLayout());
+      const btnCount = document.querySelectorAll('#touch .tctl').length;
+      // 3. 测试手动存档（确保已生成第一波敌人以完整校验敌人序列化与跨进程恢复）
+      if(!loadedFromSave && stats.wave === 0) startWave();
+      const saveOk = saveGame('manual');
+      const rb = readLocalSave();
+      idbGet(SAVE_KEY).then(idbVal=>{
+        const report = {
+          saved: !!(saveOk && rb && rb.v === 1),
+          loadedFromSave: loadedFromSave,
+          wave: rb ? rb.stats.wave : stats.wave,
+          enemies: rb ? rb.enemies.length : aliveCount(),
+          joyMoved: moved,
+          hasIDB: !!(idbVal && idbVal.v === 1),
+          deviceId: DEVICE_ID.slice(0,8),
+          layoutButtons: btnCount,
+          fallback: USE_FALLBACK,
+          errors: window.__errs || []
+        };
+        pre.textContent = JSON.stringify(report);
+        document.title = 'SELFTEST_DONE:' + pre.textContent;
+      });
+    }, 520);
+  }, 3400);
+}
+
+camera.position.set(0,2.25,25.5);
+frame();
+</script>
+</body>
+</html>
