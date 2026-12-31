@@ -45,6 +45,12 @@
   #ammo .num span{font-size:20px;opacity:.7}
   #ammo .lbl{font-size:12px;letter-spacing:2px;opacity:.85;margin-top:4px}
   #lockHint{position:absolute;top:calc(36px + var(--st));left:50%;transform:translateX(-50%);background:rgba(10,16,14,.75);border:1px solid rgba(159,212,160,.45);padding:5px 14px;font-size:12px;letter-spacing:1.5px;color:#cdebd0;display:none;white-space:nowrap}
+  #rangeBar{position:absolute;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:6px;background:rgba(8,14,12,.82);border:1px solid rgba(159,212,160,.45);padding:7px 14px;z-index:5;pointer-events:auto;max-width:94vw}
+  body.touchmode #rangeBar{bottom:auto;top:calc(44px + var(--st))}
+  #rngLast{font-size:12px;letter-spacing:1.2px;color:#d8f4dc;white-space:nowrap}
+  #rngBtns{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+  #rngBtns button{cursor:pointer;pointer-events:auto;background:rgba(18,30,24,.85);color:#dff2e2;border:1px solid rgba(159,212,160,.52);padding:4px 10px;font-size:11px;letter-spacing:1px;font-family:inherit}
+  #rngBtns button:hover,#rngBtns button.on{background:#9fd4a0;color:#041006;font-weight:700}
   /* 触控模式下将血量与弹药上移至四角上方，避开底部虚拟摇杆与射击按钮 */
   body.touchmode #hp{bottom:auto;top:calc(90px + var(--st));width:185px}
   body.touchmode #hp .num{font-size:24px}
@@ -329,6 +335,15 @@
     <div class="num"><b id="mag">30</b> <span>/ <span id="res">200</span></span></div>
     <div class="lbl"><span id="wlbl">NW-9 突击步枪 · 全自动</span> · 手电 <span id="fl">开</span></div>
   </div>
+  <div id="rangeBar">
+    <div id="rngLast">实弹训练靶场就绪 · 10M~50M 纸靶 / 倒伏钢靶 / 移动轨靶 / 战术假人</div>
+    <div id="rngBtns">
+      <button type="button" id="rngWeaponBtn">换枪 [B]</button>
+      <button type="button" id="rngDrillBtn">30秒打靶 [T]</button>
+      <button type="button" id="rngResetBtn">重置靶标 [G]</button>
+      <button type="button" id="rngInspectBtn">检视 [I]</button>
+    </div>
+  </div>
   <div id="cross"><i class="l"></i><i class="r"></i><i class="t"></i><i class="b"></i><i class="dotc"></i></div>
   <div id="hit"></div>
   <div id="dir"><i></i></div>
@@ -350,6 +365,7 @@
   <div class="tbtn tctl" data-id="leanL" data-label="左探身">◀探身</div>
   <div class="tbtn tctl" data-id="leanR" data-label="右探身">探身▶</div>
   <div class="tbtn tctl" data-id="flash" data-label="手电筒">手电</div>
+  <div class="tbtn tctl" data-id="inspect" data-label="检视武器">检视</div>
   <div class="tbtn tctl" data-id="pause" data-label="暂停">❚❚</div>
 </div>
 
@@ -414,12 +430,12 @@
   <div class="keys" id="keysKbm">
     <span><b>W A S D</b> 移动</span><span><b>Shift</b> 冲刺</span><span><b>C</b> 蹲下</span><span><b>空格</b> 跳跃</span>
     <span><b>左键</b> 射击/挥砍</span><span><b>右键 / Option</b> 瞄准</span><span><b>1 2 3 / 滚轮</b> 切武器</span><span><b>X</b> 切主副枪</span>
-    <span><b>R</b> 换弹</span><span><b>F</b> 手电筒</span><span><b>Q / E</b> 左右探身</span><span><b>F9</b> 保存 · <b>Esc/P</b> 暂停</span>
+    <span><b>R</b> 换弹</span><span><b>F</b> 手电筒</span><span><b>Q / E</b> 左右探身</span><span><b>I</b> 检视武器 · <b>F9</b> 保存 · <b>Esc/P</b> 暂停</span>
   </div>
   <div class="keys" id="keysTouch" style="display:none;grid-template-columns:repeat(2,auto)">
     <span><b>左侧虚拟摇杆</b> 移动（向前拉满外圈自动冲刺）</span>
     <span><b>右半屏滑动 / 按住开火拖动</b> 瞄准与压枪</span>
-    <span><b>切枪 / 近战按钮</b> 快速切换主武器、副武器与近战武器</span>
+    <span><b>切枪 / 近战 / 检视按钮</b> 快速切换武器并播放 3D 检视动作</span>
     <span><b>装备库 & 自定义键位</b> 自由更换枪械与调整按钮布局</span>
   </div>
   <div class="btn-row">
@@ -427,13 +443,14 @@
     <button id="startBtn" class="pri" disabled>加载中…</button>
     <button id="endlessBtn" disabled>无尽模式</button>
     <button id="armsBtn" class="pri" disabled>个人军备竞赛</button>
+    <button id="rangeBtn" class="pri" disabled>训练靶场</button>
     <button id="menuGunsmithBtn">改枪台</button>
     <button id="menuLoadoutBtn">装备库</button>
     <button id="menuSettingsBtn">设置</button>
   </div>
   <div id="saveInfo"></div>
   <div id="loadinfo">正在加载人物模型…</div>
-  <div style="margin-top:10px;font-size:12px;opacity:.55;letter-spacing:1px">关卡模式(3图) · 无尽模式(3图) · 个人军备竞赛(2张双倍巨幅地图 · 10枪进阶) · 5档人机难度</div>
+  <div style="margin-top:10px;font-size:12px;opacity:.55;letter-spacing:1px">关卡模式(3图) · 无尽模式(3图) · 个人军备竞赛(2张四倍超巨幅复杂地形图) · 训练靶场(实弹打靶+30秒计分) · 全模式3D枪械检视 · 5档人机难度</div>
   <div id="credit">本作为原创作品，与任何商业游戏无关 · 头部三维扫描：Lee Perry-Smith / Infinite-Realities（CC BY 3.0）· 人物骨骼与动画：Mixamo（three.js 示例）</div>
 </div>
 
@@ -508,7 +525,7 @@
     <div id="depModes">
       <button type="button" class="dep-tab on" id="depTabStage">🎯 关卡模式（3张行动地图）</button>
       <button type="button" class="dep-tab" id="depTabEndless">♾️ 无尽模式（3张生存地图）</button>
-      <button type="button" class="dep-tab" id="depTabArms">⚔️ 个人军备竞赛（2张双倍巨幅地图）</button>
+      <button type="button" class="dep-tab" id="depTabArms">⚔️ 个人军备竞赛（2张超巨幅复杂地形图）</button>
     </div>
     <div class="dep-sub" id="depMapTitle">选择行动地图 · SELECT MAP</div>
     <div id="depMaps"></div>
@@ -697,7 +714,7 @@ const DEFAULT_SETTINGS = {
   quality: IS_PURE_TOUCH ? 'low' : (IS_IPAD ? 'medium' : 'high'),
   adsMode: IS_PURE_TOUCH ? 'toggle' : 'hold',
   difficulty:'normal', lastMode:'stage', lastStageMap:'s1_killhouse', lastEndlessMap:'e1_warehouse', lastArmsMap:'a1_dockyard',
-  records:{stage:{}, endless:{}, armsrace:{}},
+  records:{stage:{}, endless:{}, armsrace:{}, range:{bestScore:0}},
   layout:null,
   loadout:Object.assign({}, DEFAULT_LOADOUT),
   weaponMods:cloneDefaultWeaponMods(null)
@@ -707,10 +724,11 @@ SETTINGS.loadout = Object.assign({}, DEFAULT_LOADOUT, SETTINGS.loadout||{});
 SETTINGS.weaponMods = cloneDefaultWeaponMods(SETTINGS.weaponMods);
 if(!DIFFICULTIES[SETTINGS.difficulty]) SETTINGS.difficulty = 'normal';
 if(SETTINGS.adsMode !== 'hold' && SETTINGS.adsMode !== 'toggle') SETTINGS.adsMode = IS_PURE_TOUCH ? 'toggle' : 'hold';
-SETTINGS.records = Object.assign({stage:{}, endless:{}, armsrace:{}}, SETTINGS.records||{});
+SETTINGS.records = Object.assign({stage:{}, endless:{}, armsrace:{}, range:{bestScore:0}}, SETTINGS.records||{});
 SETTINGS.records.stage = SETTINGS.records.stage || {};
 SETTINGS.records.endless = SETTINGS.records.endless || {};
 SETTINGS.records.armsrace = SETTINGS.records.armsrace || {};
+SETTINGS.records.range = SETTINGS.records.range || {bestScore:0};
 if(!SETTINGS.lastArmsMap) SETTINGS.lastArmsMap = 'a1_dockyard';
 const TI = {mx:0,my:0,fire:false,aim:false,sprint:false,crouch:false,leanL:false,leanR:false,jumpReq:false};
 const QUALITY_PR = {high:Math.min(window.devicePixelRatio||1,1.5), medium:1.0, low:0.75};
@@ -729,7 +747,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x06080a);
 scene.fog = new THREE.FogExp2(0x07090c, 0.028);
 const BASE_FOV = 86, AIM_FOV = 52;
-const camera = new THREE.PerspectiveCamera(BASE_FOV, innerWidth/innerHeight, 0.03, 220);
+const camera = new THREE.PerspectiveCamera(BASE_FOV, innerWidth/innerHeight, 0.04, 420);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 if(RoomEnvironment){
@@ -738,10 +756,10 @@ if(RoomEnvironment){
 
 /* ============ 后期：执法记录仪画面 ============ */
 const BodycamShader = {
-  uniforms:{tDiffuse:{value:null},time:{value:0},hurt:{value:0},res:{value:new THREE.Vector2(innerWidth,innerHeight)},flash:{value:0},bloomOn:{value:SETTINGS.quality==='high'?1.0:0.0},benchMode:{value:0.0}},
+  uniforms:{tDiffuse:{value:null},time:{value:0},hurt:{value:0},res:{value:new THREE.Vector2(innerWidth,innerHeight)},flash:{value:0},bloomOn:{value:SETTINGS.quality==='high'?1.0:0.0},benchMode:{value:0.0},faceBoxes:{value:Array.from({length:10},()=>new THREE.Vector4(-2,-2,-3,-3))}},
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
   fragmentShader:`
-    uniform sampler2D tDiffuse;uniform float time;uniform float hurt;uniform vec2 res;uniform float flash;uniform float bloomOn;uniform float benchMode;
+    uniform sampler2D tDiffuse;uniform float time;uniform float hurt;uniform vec2 res;uniform float flash;uniform float bloomOn;uniform float benchMode;uniform vec4 faceBoxes[10];
     varying vec2 vUv;
     float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
     void main(){
@@ -760,18 +778,50 @@ const BodycamShader = {
       vec2 uvd=c*0.625*distF+0.5;
       uvd.x+=sin(vUv.y*28.0+time*24.0)*0.0055*hurt;
       uvd.y+=cos(vUv.x*22.0+time*20.0)*0.0045*hurt;
+      vec2 sampleUv=uvd;
+      float mosaicGrid=1.0;
+      for(int i=0;i<10;i++){
+        vec4 fb=faceBoxes[i];
+        if(fb.z>fb.x){
+          vec2 fCenter=(fb.xy+fb.zw)*0.5;
+          vec2 bSize=fb.zw-fb.xy;
+          float effH=clamp(res.y,720.0,1080.0);
+          float pxH=bSize.y*effH;
+          if(pxH>2.3){
+            float mFade=smoothstep(2.3,4.8,pxH);
+            float cellH=clamp(bSize.y/4.6,1.6/res.y,8.0/res.y);
+            vec2 cell=vec2(cellH*(res.y/res.x),cellH);
+            vec2 fHalf=bSize*0.48;
+            if(abs(uvd.x-fCenter.x)<fHalf.x*1.12 && abs(uvd.y-fCenter.y)<fHalf.y*1.12){
+              vec2 bIdx=floor(uvd/cell);
+              vec2 qUv=(bIdx+0.5)*cell;
+              vec2 np=(qUv-fCenter)/max(fHalf,vec2(0.0004));
+              float ej=(hash(bIdx+floor(time*6.0))-0.5)*0.20;
+              if(dot(np,np)+ej<0.96){
+                vec2 sc=(vec2(hash(bIdx+17.3),hash(bIdx+53.7))-0.5)*cell*0.64;
+                vec2 mUv=clamp(qUv+sc,fb.xy,fb.zw);
+                sampleUv=mix(uvd,mUv,mFade);
+                vec2 fIn=fract(uvd/cell);
+                float edge=min(min(fIn.x,1.0-fIn.x),min(fIn.y,1.0-fIn.y));
+                mosaicGrid=mix(1.0,mix(0.92,1.0,smoothstep(0.0,0.12,edge)),mFade);
+              }
+            }
+          }
+        }
+      }
       float ca=0.0025*(1.0+r2*7.5)+0.0045*hurt;
       vec2 dir=normalize(c+0.0001);
-      float rr=texture2D(tDiffuse,uvd+dir*ca).r;
-      float gg=texture2D(tDiffuse,uvd).g;
-      float bb=texture2D(tDiffuse,uvd-dir*ca).b;
+      float rr=texture2D(tDiffuse,sampleUv+dir*ca).r;
+      float gg=texture2D(tDiffuse,sampleUv).g;
+      float bb=texture2D(tDiffuse,sampleUv-dir*ca).b;
       vec3 col=vec3(rr,gg,bb);
       if(bloomOn>0.5){
-        vec3 glow=(texture2D(tDiffuse,uvd+vec2(0.0055,0.0)).rgb+texture2D(tDiffuse,uvd-vec2(0.0055,0.0)).rgb+texture2D(tDiffuse,uvd+vec2(0.0,0.0055)).rgb+texture2D(tDiffuse,uvd-vec2(0.0,0.0055)).rgb)*0.25;
-        vec3 glowWide=(texture2D(tDiffuse,uvd+vec2(0.011,0.006)).rgb+texture2D(tDiffuse,uvd-vec2(0.011,0.006)).rgb+texture2D(tDiffuse,uvd+vec2(0.006,-0.011)).rgb+texture2D(tDiffuse,uvd-vec2(0.006,-0.011)).rgb)*0.25;
+        vec3 glow=(texture2D(tDiffuse,sampleUv+vec2(0.0055,0.0)).rgb+texture2D(tDiffuse,sampleUv-vec2(0.0055,0.0)).rgb+texture2D(tDiffuse,sampleUv+vec2(0.0,0.0055)).rgb+texture2D(tDiffuse,sampleUv-vec2(0.0,0.0055)).rgb)*0.25;
+        vec3 glowWide=(texture2D(tDiffuse,sampleUv+vec2(0.011,0.006)).rgb+texture2D(tDiffuse,sampleUv-vec2(0.011,0.006)).rgb+texture2D(tDiffuse,sampleUv+vec2(0.006,-0.011)).rgb+texture2D(tDiffuse,sampleUv-vec2(0.006,-0.011)).rgb)*0.25;
         col+=max(glow-0.52,0.0)*0.55;
         col+=max(glowWide-0.68,0.0)*vec3(0.42,0.34,0.24);
       }
+      col*=mosaicGrid;
       col*=1.28+flash*0.5;
       col=clamp((col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14),0.0,1.0);
       float l=dot(col,vec3(0.299,0.587,0.114));
@@ -946,6 +996,31 @@ function sfxArmsUp(){
 }
 function sfxRespawn(){
   tone({f0:440,f1:660,dur:0.14,vol:0.20,type:'sine',wet:0.12});
+}
+function sfxInspect(kind){
+  if(kind === 'bolt'){
+    noiseBurst({dur:0.038,freq:3400,type:'bandpass',q:4.5,vol:0.30,wet:0.06});
+    tone({f0:620,f1:420,dur:0.03,vol:0.16,type:'square',wet:0});
+  } else if(kind === 'boltClose'){
+    noiseBurst({dur:0.044,freq:2550,type:'bandpass',q:4.0,vol:0.35,wet:0.08});
+    tone({f0:520,f1:260,dur:0.036,vol:0.20,type:'square',wet:0});
+  } else if(kind === 'cylOpen'){
+    tone({f0:920,f1:640,dur:0.03,vol:0.20,type:'triangle',wet:0.06});
+    for(let i=0;i<5;i++) tone({f0:1320+i*60,f1:980,dur:0.018,vol:0.11,delay:0.08+i*0.055,type:'square',wet:0.02});
+  } else if(kind === 'cylClose'){
+    tone({f0:780,f1:340,dur:0.042,vol:0.28,type:'square',wet:0.08});
+    noiseBurst({dur:0.035,freq:2400,type:'bandpass',q:3.5,vol:0.24,wet:0.06});
+  } else if(kind === 'melee'){
+    noiseBurst({dur:0.12,freq:1350,sweepTo:520,type:'bandpass',q:1.8,vol:0.24,wet:0.06});
+  } else {
+    noiseBurst({dur:0.09,freq:950,sweepTo:1450,type:'bandpass',q:2.2,vol:0.13,wet:0.04});
+  }
+}
+function sfxSteelHit(dist){
+  const att = clamp(1 - (dist||15)/90, 0.25, 1.0);
+  tone({f0:1680,f1:1620,dur:0.28,vol:0.34*att,type:'triangle',wet:0.28});
+  tone({f0:2540,f1:2490,dur:0.22,vol:0.22*att,type:'sine',wet:0.22});
+  noiseBurst({dur:0.045,freq:4600,type:'bandpass',q:3.0,vol:0.30*att,wet:0.14});
 }
 
 /* ============ 程序化 PBR 贴图（颜色 + 法线） ============ */
@@ -1128,6 +1203,8 @@ const solids = [];          // 低模高速射线检测目标
 const colliders = [];       // AABB 物理碰撞
 const coverBoxes = [];      // 敌人掩体
 const lamps = [];           // 当前地图动态闪烁灯具
+const rangeTargets = [];      // 靶场可交互标靶（纸靶/倒伏钢靶/导轨移动靶）
+const rangeTargetParts = [];  // 靶场标靶射线检测网格列表
 let WALL_H = 6;
 
 const mapRoot = new THREE.Group();
@@ -1192,6 +1269,8 @@ function clearCurrentMap(){
   colliders.length = 0;
   coverBoxes.length = 0;
   lamps.length = 0;
+  rangeTargets.length = 0;
+  rangeTargetParts.length = 0;
   mergedBatchCount = 0;
   _staticBuckets.clear();
 }
@@ -1373,7 +1452,7 @@ const _propCache = (()=>{
 
 function addLamp(x, z, color, flicker, intensity, castShadow){
   const baseI = intensity || 58;
-  const dist = WALL_H > 7 ? 48 : 32;
+  const dist = WALL_H > 9.5 ? 92 : (WALL_H > 7 ? 48 : 32);
   const L = new THREE.PointLight(color, baseI, dist, 2);
   L.position.set(x, WALL_H-0.55, z);
   if(castShadow && SETTINGS.quality === 'high'){
@@ -1381,7 +1460,7 @@ function addLamp(x, z, color, flicker, intensity, castShadow){
     L.shadow.mapSize.set(512, 512);
     L.shadow.bias = -0.002;
     L.shadow.camera.near = 0.5;
-    L.shadow.camera.far = WALL_H > 7 ? 38 : 26;
+    L.shadow.camera.far = WALL_H > 9.5 ? 58 : (WALL_H > 7 ? 38 : 26);
   }
   mapRoot.add(L);
   const fy = WALL_H - 0.36;
@@ -1399,13 +1478,15 @@ function addLamp(x, z, color, flicker, intensity, castShadow){
   const coneBase = 0.085;
   const coneMat = new THREE.MeshBasicMaterial({color:color||0xfff4d8, map:_propCache.coneTex, transparent:true, opacity:coneBase, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide});
   const cone = new THREE.Mesh(_propCache.coneGeo, coneMat);
-  cone.position.set(x, fy - 2.25, z); cone.matrixAutoUpdate=false; cone.updateMatrix();
+  const cScaleY = WALL_H > 9.5 ? 1.55 : 1.0;
+  cone.scale.set(cScaleY*1.15, cScaleY, cScaleY*1.15);
+  cone.position.set(x, fy - 2.25*cScaleY, z); cone.matrixAutoUpdate=false; cone.updateMatrix();
   mapRoot.add(cone);
   lamps.push({L, bulbMat, coneMat, coneBase, base:baseI, flicker:!!flicker, t:rand(0,10), off:0});
 }
 
 function addDustField(w, d, h, color){
-  const N = 240;
+  const N = w > 160 ? 440 : 240;
   const pos = new Float32Array(N*3);
   const ph = new Float32Array(N);
   for(let i=0;i<N;i++){
@@ -1446,22 +1527,22 @@ function addWallProp(type, x, y, z, yaw){
   }
 }
 
-function addSandbagWall(cx, cz, len, alongZ){
+function addSandbagWall(cx, cz, len, alongZ, y0){
+  y0 = y0 || 0;
   const sbMat = M('carton', 0x8f8266);
   const count = Math.max(2, Math.round(len/0.54));
   for(let row=0;row<4;row++){
-    const off = (row%2)*0.24;
     for(let i=0;i<count;i++){
       const t = -len/2 + 0.28 + i*0.54 + (row%2===0?0:0.12);
       if(Math.abs(t) > len/2 - 0.15) continue;
       const bx = alongZ ? cx + rand(-0.03,0.03) : cx + t;
       const bz = alongZ ? cz + t : cz + rand(-0.03,0.03);
-      staticMesh(_propCache.sandbagGeo, sbMat, bx, 0.10+row*0.175, bz, 0, (alongZ?Math.PI/2:0)+rand(-0.08,0.08), 0, {cast:false});
+      staticMesh(_propCache.sandbagGeo, sbMat, bx, y0+0.10+row*0.175, bz, 0, (alongZ?Math.PI/2:0)+rand(-0.08,0.08), 0, {cast:false});
     }
   }
   const sx = alongZ ? 0.56 : len, sz = alongZ ? len : 0.56;
-  addCol(cx,0,cz,sx,0.78,sz,true);
-  addAO(cx,0,cz,sx+0.35,sz+0.35);
+  addCol(cx,y0,cz,sx,0.78,sz,true);
+  if(y0<0.05) addAO(cx,0,cz,sx+0.35,sz+0.35);
 }
 
 function addDesk(cx, cz, w, d, idx, y0){
@@ -1517,42 +1598,44 @@ function addFileCabinet(x, z, yaw, y0){
   if(y0<0.05) addAO(x,y0,z,1.25,1.15);
 }
 
-function addContainer(cx, cz, sx, sz, col){
+function addContainer(cx, cz, sx, sz, col, y0){
+  y0 = y0 || 0;
   const sy=2.62, cornerGeo=rbox(0.22,0.22,0.22,0.02), cornerMat=PM(0x222528,0.6,0.7);
   const rodMat=PM(0x9aa0a6,0.38,0.82), sealMat=PM(0x141618,0.85,0.1), frameMat=PM(col,0.55,0.5);
-  addBox(cx,0,cz,sx,sy,sz,'metal',col,{tile:2.2,cover:true});
-  addAO(cx,0,cz,sx+0.9,sz+0.9);
+  addBox(cx,y0,cz,sx,sy,sz,'metal',col,{tile:2.2,cover:true});
+  if(y0<0.05) addAO(cx,0,cz,sx+0.9,sz+0.9);
   [0.09,sy-0.09].forEach(y=>{
-    staticMesh(rbox(sx+0.05,0.16,0.14,0.015),frameMat,cx,y,cz-sz/2,0,0,0,{cast:false});
-    staticMesh(rbox(sx+0.05,0.16,0.14,0.015),frameMat,cx,y,cz+sz/2,0,0,0,{cast:false});
-    staticMesh(rbox(0.14,0.16,sz+0.05,0.015),frameMat,cx-sx/2,y,cz,0,0,0,{cast:false});
-    staticMesh(rbox(0.14,0.16,sz+0.05,0.015),frameMat,cx+sx/2,y,cz,0,0,0,{cast:false});
+    staticMesh(rbox(sx+0.05,0.16,0.14,0.015),frameMat,cx,y0+y,cz-sz/2,0,0,0,{cast:false});
+    staticMesh(rbox(sx+0.05,0.16,0.14,0.015),frameMat,cx,y0+y,cz+sz/2,0,0,0,{cast:false});
+    staticMesh(rbox(0.14,0.16,sz+0.05,0.015),frameMat,cx-sx/2,y0+y,cz,0,0,0,{cast:false});
+    staticMesh(rbox(0.14,0.16,sz+0.05,0.015),frameMat,cx+sx/2,y0+y,cz,0,0,0,{cast:false});
   });
   [-sx/2,sx/2].forEach(dx=>[-sz/2,sz/2].forEach(dz=>[0.11,sy-0.11].forEach(y=>{
-    staticMesh(cornerGeo,cornerMat,cx+dx*0.97,y,cz+dz*0.97,0,0,0,{cast:false});
+    staticMesh(cornerGeo,cornerMat,cx+dx*0.97,y0+y,cz+dz*0.97,0,0,0,{cast:false});
   })));
   const alongZ = sz > sx;
   const rodGeo=new THREE.CylinderGeometry(0.02,0.02,sy-0.32,8), hndGeo=rbox(0.14,0.03,0.06,0.008);
   [-1,1].forEach(end=>{
     if(alongZ){
       const ez=cz+end*(sz/2+0.025);
-      staticMesh(new THREE.BoxGeometry(0.03,sy-0.25,0.02),sealMat,cx,sy/2,ez,0,0,0,{cast:false});
+      staticMesh(new THREE.BoxGeometry(0.03,sy-0.25,0.02),sealMat,cx,y0+sy/2,ez,0,0,0,{cast:false});
       [-0.85,-0.32,0.32,0.85].forEach(ox=>{
-        staticMesh(rodGeo,rodMat,cx+ox,sy/2,ez+end*0.02,0,0,0,{cast:false});
-        staticMesh(hndGeo,rodMat,cx+ox+0.06,1.15,ez+end*0.045,0,0,0,{cast:false});
+        staticMesh(rodGeo,rodMat,cx+ox,y0+sy/2,ez+end*0.02,0,0,0,{cast:false});
+        staticMesh(hndGeo,rodMat,cx+ox+0.06,y0+1.15,ez+end*0.045,0,0,0,{cast:false});
       });
     } else {
       const ex=cx+end*(sx/2+0.025);
-      staticMesh(new THREE.BoxGeometry(0.02,sy-0.25,0.03),sealMat,ex,sy/2,cz,0,0,0,{cast:false});
+      staticMesh(new THREE.BoxGeometry(0.02,sy-0.25,0.03),sealMat,ex,y0+sy/2,cz,0,0,0,{cast:false});
       [-0.85,-0.32,0.32,0.85].forEach(oz=>{
-        staticMesh(rodGeo,rodMat,ex+end*0.02,sy/2,cz+oz,0,0,0,{cast:false});
-        staticMesh(hndGeo,rodMat,ex+end*0.045,1.15,cz+oz+0.06,0,1.57,0,{cast:false});
+        staticMesh(rodGeo,rodMat,ex+end*0.02,y0+sy/2,cz+oz,0,0,0,{cast:false});
+        staticMesh(hndGeo,rodMat,ex+end*0.045,y0+1.15,cz+oz+0.06,0,1.57,0,{cast:false});
       });
     }
   });
 }
 
-function addRack(cx, cz, sx, sz){
+function addRack(cx, cz, sx, sz, y0){
+  y0 = y0 || 0;
   const sy=3.4, alongZ=sz>sx, postMat=PM(0x2a3540,0.5,0.65), deckMat=M('steel',0x70777c);
   const binCols=[0x2c4b63,0x6b322c,0x3d5438];
   const cols=alongZ?[-sx/2+0.06,sx/2-0.06]:[-sz/2+0.06,sz/2-0.06];
@@ -1560,10 +1643,10 @@ function addRack(cx, cz, sx, sz){
   const postGeo=rbox(0.08,sy,0.08,0.01);
   for(let i=0;i<=bays;i++){
     const t=-span/2+0.08+(span-0.16)*(i/bays);
-    cols.forEach(c=>staticMesh(postGeo,postMat,alongZ?cx+c:cx+t,sy/2,alongZ?cz+t:cz+c));
+    cols.forEach(c=>staticMesh(postGeo,postMat,alongZ?cx+c:cx+t,y0+sy/2,alongZ?cz+t:cz+c));
   }
   [0.22,1.18,2.14,3.10].forEach((ly,ti)=>{
-    staticMesh(rbox(sx,0.06,sz,0.01),deckMat,cx,ly,cz);
+    staticMesh(rbox(sx,0.06,sz,0.01),deckMat,cx,y0+ly,cz);
     if(ti<3){
       const slots=Math.floor(span/0.85);
       for(let s=0;s<slots;s++){
@@ -1571,12 +1654,12 @@ function addRack(cx, cz, sx, sz){
         const pos=-span/2+0.5+s*0.85+rand(-0.08,0.08);
         const bw=rand(0.42,0.66), bh=rand(0.34,0.62), bd=rand(0.44,0.68);
         const bx=alongZ?cx+rand(-0.18,0.18):cx+pos, bz=alongZ?cz+pos:cz+rand(-0.18,0.18);
-        staticMesh(rbox(bw,bh,bd,0.02), (s+ti)%5===0?PM(pick(binCols),0.55,0.08):M('carton'), bx,ly+0.03+bh/2,bz, 0,rand(-0.18,0.18),0, {cast:false});
+        staticMesh(rbox(bw,bh,bd,0.02), (s+ti)%5===0?PM(pick(binCols),0.55,0.08):M('carton'), bx,y0+ly+0.03+bh/2,bz, 0,rand(-0.18,0.18),0, {cast:false});
       }
     }
   });
-  addCol(cx,0,cz,sx,sy,sz,true);
-  addAO(cx,0,cz,sx+0.6,sz+0.6);
+  addCol(cx,y0,cz,sx,sy,sz,true);
+  if(y0<0.05) addAO(cx,0,cz,sx+0.6,sz+0.6);
 }
 
 function addWoodenCrate(cx, y0, cz, sx, sy, sz){
@@ -1762,18 +1845,20 @@ function addParkedCar(cx, y0, cz, yaw, bodyCol, isVan){
   if(y0<0.05) addAO(cx,0,cz,colW+0.6,colD+0.6);
 }
 
-function addTireStack(cx, cz, n){
+function addTireStack(cx, cz, n, y0){
+  y0 = y0 || 0;
   const tMat=PM(0x141517,0.92,0.04);
-  for(let i=0;i<(n||4);i++) staticMesh(_propCache.tireGeo, tMat, cx+(i%2)*0.03, 0.13+i*0.24, cz+(i%2)*0.02);
-  addCol(cx,0,cz,0.88,(n||4)*0.25,0.88,true);
-  addAO(cx,0,cz,1.15,1.15);
+  for(let i=0;i<(n||4);i++) staticMesh(_propCache.tireGeo, tMat, cx+(i%2)*0.03, y0+0.13+i*0.24, cz+(i%2)*0.02);
+  addCol(cx,y0,cz,0.88,(n||4)*0.25,0.88,true);
+  if(y0<0.05) addAO(cx,0,cz,1.15,1.15);
 }
 
-function addJerseyBarrier(cx, cz, len, alongZ){
+function addJerseyBarrier(cx, cz, len, alongZ, y0){
+  y0 = y0 || 0;
   const sx = alongZ ? 0.62 : len, sz = alongZ ? len : 0.62;
-  addBox(cx,0,cz,sx,1.02,sz,'concrete',0x8a8c8a,{tile:2,cover:true});
-  staticMesh(rbox(sx+0.04,0.14,sz+0.04,0.01), _propCache.hazMat, cx, 0.86, cz, 0,0,0, {cast:false});
-  addAO(cx,0,cz,sx+0.4,sz+0.4);
+  addBox(cx,y0,cz,sx,1.02,sz,'concrete',0x8a8c8a,{tile:2,cover:true});
+  staticMesh(rbox(sx+0.04,0.14,sz+0.04,0.01), _propCache.hazMat, cx, y0+0.86, cz, 0,0,0, {cast:false});
+  if(y0<0.05) addAO(cx,0,cz,sx+0.4,sz+0.4);
 }
 
 /* ============ 关卡模式 3D 战术目标终端与绿色撤离信标 ============ */
@@ -1832,9 +1917,11 @@ function setObjBeacon(mode, pos){
 const STAGE_MAP_IDS   = ['s1_killhouse','s2_subway','s3_penthouse'];
 const ENDLESS_MAP_IDS = ['e1_warehouse','e2_carpark','e3_shoothouse'];
 const ARMS_MAP_IDS    = ['a1_dockyard','a2_airbase'];
+const RANGE_MAP_IDS   = ['r1_range'];
 
 // 巨型军用战术运输机（高单翼可下方穿行、双发螺旋桨引擎、尾翼、卸货尾门与起落架）
-function addTacticalAircraft(cx, cz, yaw, bodyCol){
+function addTacticalAircraft(cx, cz, yaw, bodyCol, y0){
+  y0 = y0 || 0;
   const hullM = PM(bodyCol||0x48544c, 0.46, 0.48);
   const darkM = PM(0x1b1f22, 0.55, 0.62);
   const glassM = PM(0x0b141a, 0.12, 0.35);
@@ -1843,7 +1930,7 @@ function addTacticalAircraft(cx, cz, yaw, bodyCol){
   const s = Math.sin(yaw||0), c = Math.cos(yaw||0);
   const pl = (geo, mat, lx, ly, lz, rx, ry, rz, cast)=>{
     const wx = cx + lx*c + lz*s, wz = cz - lx*s + lz*c;
-    staticMesh(geo, mat, wx, ly, wz, rx||0, (yaw||0)+(ry||0), rz||0, {cast:cast!==false});
+    staticMesh(geo, mat, wx, y0+ly, wz, rx||0, (yaw||0)+(ry||0), rz||0, {cast:cast!==false});
   };
   // 主机身、机头驾驶舱、高置机翼与双发引擎短舱
   pl(rbox(3.15, 2.65, 14.8, 0.55), hullM, 0, 1.85, 0);
@@ -1866,11 +1953,236 @@ function addTacticalAircraft(cx, cz, yaw, bodyCol){
   });
   const colW = Math.abs(3.2*c) + Math.abs(14.8*s);
   const colD = Math.abs(3.2*s) + Math.abs(14.8*c);
-  addCol(cx, 0, cz, colW*0.92, 2.95, colD*0.92, true);
+  addCol(cx, y0, cz, colW*0.92, 2.95, colD*0.92, true);
   const wColW = Math.abs(17.2*c) + Math.abs(3.0*s);
   const wColD = Math.abs(17.2*s) + Math.abs(3.0*c);
-  addCol(cx, 2.68, cz, wColW*0.92, 0.65, wColD*0.92, false);
-  addAO(cx, 0, cz, colW+2.2, colD+2.2);
+  addCol(cx, y0+2.68, cz, wColW*0.92, 0.65, wColD*0.92, false);
+  if(y0<0.05) addAO(cx, 0, cz, colW+2.2, colD+2.2);
+}
+
+/* ============ 复杂多层地形建筑构造器（坡道 / 掩体土坡 / 双层掩体楼 / 地下通道桥 / 瞭望塔） ============ */
+function addRampX(xStart, zCenter, width, len, yFrom, yTo, dir){
+  const dy = yTo - yFrom, slope = Math.sqrt(len*len + dy*dy), ang = Math.atan2(dy, len);
+  const cx = xStart + dir*(len*0.5), cy = (yFrom + yTo)*0.5;
+  staticMesh(rbox(slope+0.12, 0.22, width, 0.02), M('concrete',0x8c9092), cx, cy-0.08, zCenter, 0, 0, dir*ang);
+  [-width/2+0.10, width/2-0.10].forEach(oz=>{
+    staticMesh(rbox(slope+0.12, 0.14, 0.16, 0.01), _propCache.hazMat, cx, cy+0.06, zCenter+oz, 0, 0, dir*ang, {cast:false});
+  });
+  const steps = Math.max(4, Math.ceil(Math.abs(dy)/0.22));
+  const stepRun = len / steps, stepRise = dy / steps;
+  for(let i=0;i<steps;i++){
+    const top = yFrom + stepRise*(i+1), sx = xStart + dir*(stepRun*0.5 + stepRun*i);
+    if(top > 0.02) addCol(sx, 0, zCenter, stepRun+0.04, top, width, false);
+  }
+}
+function addRampZ(xCenter, zStart, width, len, yFrom, yTo, dir){
+  const dy = yTo - yFrom, slope = Math.sqrt(len*len + dy*dy), ang = Math.atan2(dy, len);
+  const cz = zStart + dir*(len*0.5), cy = (yFrom + yTo)*0.5;
+  staticMesh(rbox(width, 0.22, slope+0.12, 0.02), M('concrete',0x8c9092), xCenter, cy-0.08, cz, -dir*ang, 0, 0);
+  [-width/2+0.10, width/2-0.10].forEach(ox=>{
+    staticMesh(rbox(0.16, 0.14, slope+0.12, 0.01), _propCache.hazMat, xCenter+ox, cy+0.06, cz, -dir*ang, 0, 0, {cast:false});
+  });
+  const steps = Math.max(4, Math.ceil(Math.abs(dy)/0.22));
+  const stepRun = len / steps, stepRise = dy / steps;
+  for(let i=0;i<steps;i++){
+    const top = yFrom + stepRise*(i+1), sz = zStart + dir*(stepRun*0.5 + stepRun*i);
+    if(top > 0.02) addCol(xCenter, 0, sz, width, top, stepRun+0.04, false);
+  }
+}
+function addTerrainMound(cx, y0, cz, sx, sz, tiers, kind, col){
+  tiers = tiers || 3;
+  const h = 0.36;
+  for(let i=0;i<tiers;i++){
+    const f = 1 - i*(0.24);
+    addBox(cx, y0 + i*h, cz, sx*f, h, sz*f, kind||'concrete', col||0x707470, {tile:3, cover:i===tiers-1});
+  }
+  const topY = y0 + tiers*h;
+  addSandbagWall(cx, cz, Math.min(sx, sz)*0.34, sx>sz, topY);
+  if(y0<0.05) addAO(cx, 0, cz, sx+1.2, sz+1.2);
+}
+function addTrenchBunker(cx, y0, cz, sx, sz, kind, col, rampDir){
+  const hWall = 2.85, roofT = 0.35, roofY = y0 + hWall + roofT, doorW = 3.4, doorH = 2.35;
+  const k = kind||'concrete', c = col||0x767c82;
+  const x1 = cx - sx/2, x2 = cx + sx/2, z1 = cz - sz/2, z2 = cz + sz/2;
+  const seg = (wx, wy0, wz, wsx, wsy, wsz)=>addBox(wx, wy0, wz, wsx, wsy, wsz, k, c, {tile:2.5, cover:true});
+  // 四周留门掩体墙
+  const segX = (sx - doorW)/2, segZ = (sz - doorW)/2;
+  seg(x1 + segX/2, y0, z1, segX, hWall, 0.48); seg(x2 - segX/2, y0, z1, segX, hWall, 0.48);
+  seg(x1 + segX/2, y0, z2, segX, hWall, 0.48); seg(x2 - segX/2, y0, z2, segX, hWall, 0.48);
+  seg(cx, y0+doorH, z1, doorW, hWall-doorH, 0.48); seg(cx, y0+doorH, z2, doorW, hWall-doorH, 0.48);
+  seg(x1, y0, z1 + segZ/2, 0.48, hWall, segZ); seg(x1, y0, z2 - segZ/2, 0.48, hWall, segZ);
+  seg(x2, y0, z1 + segZ/2, 0.48, hWall, segZ); seg(x2, y0, z2 - segZ/2, 0.48, hWall, segZ);
+  seg(x1, y0+doorH, cz, 0.48, hWall-doorH, doorW); seg(x2, y0+doorH, cz, 0.48, hWall-doorH, doorW);
+  // 内部错位掩体木箱 + 顶部可行走防弹混凝土楼板与女儿墙
+  addWoodenCrate(cx - sx*0.18, y0, cz - sz*0.14, 1.3, 1.2, 1.3);
+  addWoodenCrate(cx + sx*0.18, y0, cz + sz*0.14, 1.3, 1.2, 1.3);
+  addBox(cx, y0+hWall, cz, sx+0.4, roofT, sz+0.4, 'floor', 0x868c90, {tile:3});
+  addBox(cx, roofY, z1, sx, 0.95, 0.34, k, c, {cover:true});
+  addBox(cx, roofY, z2, sx, 0.95, 0.34, k, c, {cover:true});
+  if(rampDir >= 0) addBox(x1, roofY, cz, 0.34, 0.95, sz, k, c, {cover:true});
+  if(rampDir <= 0) addBox(x2, roofY, cz, 0.34, 0.95, sz, k, c, {cover:true});
+  addWoodenCrate(cx, roofY, cz, 1.5, 1.15, 1.5);
+  // 外挂混凝土宽坡道直达楼顶作战平台
+  const rd = rampDir >= 0 ? 1 : -1;
+  const rxStart = cx + rd*(sx/2 + 6.4);
+  addRampX(rxStart, cz, 3.4, 6.4, y0, roofY, -rd);
+}
+function addUnderpassTunnel(cx, y0, cz, width, len, alongZ, kind, col){
+  const hClear = 3.0, deckT = 0.40, topY = y0 + hClear + deckT, wT = 1.1;
+  const k = kind||'concrete', c = col||0x70767c;
+  if(alongZ){
+    addBox(cx - width/2 - wT/2, y0, cz, wT, hClear, len, k, c, {cover:true});
+    addBox(cx + width/2 + wT/2, y0, cz, wT, hClear, len, k, c, {cover:true});
+    addBox(cx, y0+hClear, cz, width+wT*2, deckT, len, 'floor', 0x848a8e, {tile:3});
+    addBox(cx - width/2 - wT/2, topY, cz, 0.36, 0.92, len, k, c, {cover:true});
+    addBox(cx + width/2 + wT/2, topY, cz, 0.36, 0.92, len, k, c, {cover:true});
+    addRampZ(cx, cz - len/2 - 6.6, width, 6.6, y0, topY, 1);
+    addRampZ(cx, cz + len/2 + 6.6, width, 6.6, y0, topY, -1);
+    staticMesh(rbox(0.35,0.06,len*0.8,0.01), new THREE.MeshBasicMaterial({color:0xffb848}), cx, y0+hClear-0.04, cz, 0,0,0, {cast:false,recv:false});
+  } else {
+    addBox(cx, y0, cz - width/2 - wT/2, len, hClear, wT, k, c, {cover:true});
+    addBox(cx, y0, cz + width/2 + wT/2, len, hClear, wT, k, c, {cover:true});
+    addBox(cx, y0+hClear, cz, len, deckT, width+wT*2, 'floor', 0x848a8e, {tile:3});
+    addBox(cx, topY, cz - width/2 - wT/2, len, 0.92, 0.36, k, c, {cover:true});
+    addBox(cx, topY, cz + width/2 + wT/2, len, 0.92, 0.36, k, c, {cover:true});
+    addRampX(cx - len/2 - 6.6, cz, width, 6.6, y0, topY, 1);
+    addRampX(cx + len/2 + 6.6, cz, width, 6.6, y0, topY, -1);
+    staticMesh(rbox(len*0.8,0.06,0.35,0.01), new THREE.MeshBasicMaterial({color:0xffb848}), cx, y0+hClear-0.04, cz, 0,0,0, {cast:false,recv:false});
+  }
+}
+function addWatchTower(cx, y0, cz){
+  const h = 3.20, deckT = 0.30, topY = y0 + h + deckT;
+  [[-2.8,-2.8],[2.8,-2.8],[-2.8,2.8],[2.8,2.8]].forEach(p=>addBox(cx+p[0], y0, cz+p[1], 0.44, h, 0.44, 'steel', 0x464d52));
+  addBox(cx, y0+h, cz, 6.4, deckT, 6.4, 'steel', 0x586068, {tile:2});
+  addBox(cx, topY, cz-3.05, 6.2, 1.0, 0.26, 'steel', 0x464d52, {cover:true});
+  addBox(cx-3.05, topY, cz, 0.26, 1.0, 6.2, 'steel', 0x464d52, {cover:true});
+  addBox(cx+3.05, topY, cz, 0.26, 1.0, 6.2, 'steel', 0x464d52, {cover:true});
+  addWoodenCrate(cx, topY, cz, 1.3, 1.0, 1.3);
+  addRampZ(cx, cz+3.2+7.0, 2.8, 7.0, y0, topY, -1);
+}
+
+/* ============ 实弹训练靶场交互标靶构造器（计分纸靶 / 倒伏钢靶 / 导轨移动靶） ============ */
+let _rangePaperTex = null, _rangeGridTex = null;
+const _rangeSignCache = {};
+function getRangePaperTex(){
+  if(_rangePaperTex) return _rangePaperTex;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 384;
+  const g = c.getContext('2d');
+  g.fillStyle = '#e7dfd0'; g.fillRect(0,0,256,384);
+  g.strokeStyle = '#333'; g.lineWidth = 4; g.strokeRect(8,8,240,368);
+  // 轮廓人形剪影
+  g.fillStyle = '#25292d';
+  g.fillRect(98,34,60,72);
+  g.beginPath();
+  g.moveTo(46,128); g.lineTo(210,128); g.lineTo(222,340); g.lineTo(34,340); g.closePath();
+  g.fill();
+  // 头部与胸口同心计分环
+  g.strokeStyle = '#e8dfd0'; g.lineWidth = 2.5;
+  g.strokeRect(108,46,40,46);
+  [66,46,28,12].forEach((r,idx)=>{
+    g.beginPath(); g.arc(128,215,r,0,Math.PI*2); g.stroke();
+    if(idx===3){ g.fillStyle='#cc2b24'; g.fill(); }
+  });
+  g.fillStyle = '#e8dfd0'; g.font = 'bold 16px monospace'; g.textAlign = 'center';
+  g.fillText('A / 10', 128, 220);
+  g.fillText('HEAD', 128, 74);
+  _rangePaperTex = toTex(c, true);
+  _rangePaperTex.wrapS = _rangePaperTex.wrapT = THREE.ClampToEdgeWrapping;
+  return _rangePaperTex;
+}
+function getRangeGridTex(){
+  if(_rangeGridTex) return _rangeGridTex;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#dad4c8'; g.fillRect(0,0,256,256);
+  g.strokeStyle = 'rgba(40,50,55,0.30)'; g.lineWidth = 1;
+  for(let i=0;i<=256;i+=16){
+    g.beginPath(); g.moveTo(i,0); g.lineTo(i,256); g.stroke();
+    g.beginPath(); g.moveTo(0,i); g.lineTo(256,i); g.stroke();
+  }
+  g.strokeStyle = '#b83228'; g.lineWidth = 3;
+  g.beginPath(); g.arc(128,128,44,0,Math.PI*2); g.stroke();
+  g.beginPath(); g.moveTo(80,128); g.lineTo(176,128); g.moveTo(128,80); g.lineTo(128,176); g.stroke();
+  g.fillStyle = '#222'; g.font = 'bold 16px monospace'; g.textAlign = 'center';
+  g.fillText('BALLISTIC SPRAY GRID', 128, 28);
+  _rangeGridTex = toTex(c, true);
+  _rangeGridTex.wrapS = _rangeGridTex.wrapT = THREE.ClampToEdgeWrapping;
+  return _rangeGridTex;
+}
+function makeRangeSignTex(mainTxt, subTxt){
+  const key = mainTxt + '|' + subTxt;
+  if(_rangeSignCache[key]) return _rangeSignCache[key];
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#18211e'; g.fillRect(0,0,256,128);
+  g.strokeStyle = '#9fd4a0'; g.lineWidth = 5; g.strokeRect(6,6,244,116);
+  g.fillStyle = '#eef8ef'; g.font = 'bold 54px monospace'; g.textAlign = 'center';
+  g.fillText(mainTxt, 128, 68);
+  g.fillStyle = '#9fd4a0'; g.font = 'bold 20px monospace';
+  g.fillText(subTxt || '', 128, 102);
+  const t = toTex(c, true);
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  _rangeSignCache[key] = t;
+  return t;
+}
+function addRangePaperTarget(x, z, distLabel){
+  const steelM = PM(0x2c3236, 0.45, 0.78), woodM = M('wood', 0x6b5036);
+  const paperM = new THREE.MeshStandardMaterial({map:getRangePaperTex(), roughness:0.86, metalness:0.02});
+  staticMesh(rbox(0.74,0.06,0.52,0.01), steelM, x, 0.03, z, 0,0,0, {cast:false});
+  const pivot = new THREE.Group();
+  pivot.position.set(x, 0.05, z);
+  mapRoot.add(pivot);
+  const postL = new THREE.Mesh(rbox(0.055,1.62,0.055,0.008), woodM); postL.position.set(-0.26,0.81,0); postL.castShadow=true; pivot.add(postL);
+  const postR = new THREE.Mesh(rbox(0.055,1.62,0.055,0.008), woodM); postR.position.set( 0.26,0.81,0); postR.castShadow=true; pivot.add(postR);
+  const board = new THREE.Mesh(rbox(0.64,0.96,0.035,0.004), paperM); board.position.set(0,1.22,0); board.castShadow=true; board.receiveShadow=true; pivot.add(board);
+  const rt = {type:'paper', pivot, x, z, label:distLabel, wobble:0, wobbleVel:0, down:false, downT:0};
+  const headHit = new THREE.Mesh(new THREE.BoxGeometry(0.24,0.28,0.08), rayProxyMat);
+  headHit.position.set(0,1.53,0); headHit.userData = {rangeTarget:rt, zone:'head'}; pivot.add(headHit);
+  const bodyHit = new THREE.Mesh(new THREE.BoxGeometry(0.56,0.66,0.08), rayProxyMat);
+  bodyHit.position.set(0,1.06,0); bodyHit.userData = {rangeTarget:rt, zone:'body'}; pivot.add(bodyHit);
+  rangeTargets.push(rt);
+  rangeTargetParts.push(headHit, bodyHit);
+  addAO(x, 0, z, 0.9, 0.7);
+}
+function addRangeSteelPlate(x, z, distLabel, isMini){
+  const baseM = PM(0x23272c, 0.50, 0.80);
+  const plateM = PM(isMini ? 0xe05828 : 0xe68824, 0.36, 0.65);
+  const w = isMini ? 0.32 : 0.42, h = isMini ? 0.36 : 0.84;
+  staticMesh(rbox(w+0.18,0.12,0.44,0.015), baseM, x, 0.06, z, 0,0,0, {cast:false});
+  const pivot = new THREE.Group();
+  pivot.position.set(x, 0.14, z);
+  mapRoot.add(pivot);
+  const plate = new THREE.Mesh(rbox(w, h, 0.032, 0.005), plateM);
+  plate.position.set(0, h*0.5 + 0.04, 0);
+  plate.castShadow = true; plate.receiveShadow = true;
+  const rt = {type:'steel', pivot, x, z, label:distLabel, down:false, downT:0, fallAng:0, wobble:0, wobbleVel:0};
+  plate.userData = {rangeTarget:rt, zone:'steel'};
+  pivot.add(plate);
+  rangeTargets.push(rt);
+  rangeTargetParts.push(plate);
+  addAO(x, 0, z, w+0.3, 0.6);
+}
+function addRangeMovingTarget(xMin, xMax, z, speed, phase, distLabel){
+  const railM = PM(0x3a4048, 0.42, 0.84), woodM = M('wood', 0x6b5036);
+  const paperM = new THREE.MeshStandardMaterial({map:getRangePaperTex(), roughness:0.86, metalness:0.02});
+  const midX = (xMin + xMax) * 0.5, span = (xMax - xMin) + 2.4;
+  staticMesh(rbox(span,0.14,0.16,0.01), railM, midX, 3.18, z, 0,0,0, {cast:false});
+  [xMin-1.1, xMax+1.1].forEach(px=>addBox(px, 0, z, 0.22, 3.15, 0.22, 'steel', 0x3a4046));
+  const carriage = new THREE.Group();
+  carriage.position.set(midX, 0, z);
+  mapRoot.add(carriage);
+  const slider = new THREE.Mesh(rbox(0.42,0.18,0.24,0.01), railM); slider.position.set(0,3.04,0); carriage.add(slider);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.024,0.024,1.08,8), railM); rod.position.set(0,2.45,0); carriage.add(rod);
+  const pivot = new THREE.Group(); pivot.position.set(0, 1.94, 0); carriage.add(pivot);
+  const backing = new THREE.Mesh(rbox(0.62,0.92,0.025,0.004), woodM); backing.position.set(0,-0.46,-0.016); pivot.add(backing);
+  const board = new THREE.Mesh(rbox(0.62,0.92,0.028,0.004), paperM); board.position.set(0,-0.46,0); board.castShadow=true; pivot.add(board);
+  const rt = {type:'moving', root:carriage, pivot, xMin, xMax, z, speed, phase, label:distLabel, wobble:0, wobbleVel:0, down:false, downT:0};
+  const headHit = new THREE.Mesh(new THREE.BoxGeometry(0.24,0.28,0.08), rayProxyMat);
+  headHit.position.set(0,-0.15,0); headHit.userData = {rangeTarget:rt, zone:'head'}; pivot.add(headHit);
+  const bodyHit = new THREE.Mesh(new THREE.BoxGeometry(0.56,0.62,0.08), rayProxyMat);
+  bodyHit.position.set(0,-0.60,0); bodyHit.userData = {rangeTarget:rt, zone:'body'}; pivot.add(bodyHit);
+  rangeTargets.push(rt);
+  rangeTargetParts.push(headHit, bodyHit);
 }
 
 const MAPS = {
@@ -2253,157 +2565,278 @@ const MAPS = {
     }
   },
 
-  /* ---- 个人军备竞赛专属地图 1（双倍巨幅 120×112m）：联合海运枢纽港 ---- */
+  /* ---- 个人军备竞赛专属地图 1（四倍面积 240×224m 复杂立体地形）：联合海运枢纽港 ---- */
   a1_dockyard: {
     id:'a1_dockyard', mode:'armsrace', name:'联合海运枢纽港', short:'海运枢纽港',
-    sub:'军备竞赛 01 · 120×112m 双倍巨幅铁路/天桥/集装箱港',
-    desc:'面积翻倍的 120×112m 超大国际海运枢纽港，涵盖中央双梯高架钢天桥、北侧双货运火车皮轨道、西北海关办公楼、东北龙门吊二层平台、西南集装箱迷宫与东南查验车场。',
-    w:120, d:112, dustW:108, dustD:100,
-    bg:0x06080b, fogColor:0x070a0e, fogDensity:0.014, hemiSky:0x94aec8, hemiGnd:0x1e2226,
-    start:{x:0, y:0, z:48, yaw:0},
+    sub:'军备竞赛 01 · 240×224m 四倍超巨幅多层立体海运港',
+    desc:'面积扩大至四倍（240×224m）的超巨幅复杂地形港区：中央下沉干船坞运河与高架十字钢天桥、东西跨渠立交桥、南北双层高台、西北海关双楼天桥、东北双股铁路场、西南地下货道与双层集装箱山、东南港口指挥堡垒。',
+    w:240, d:224, dustW:216, dustD:204, hemiInt:0.78,
+    bg:0x06080b, fogColor:0x070a0e, fogDensity:0.0074, hemiSky:0x9ab4ce, hemiGnd:0x22262a,
+    start:{x:0, y:1.5, z:96, yaw:0},
     spawns:[
-      [-48,-46],[-24,-46],[0,-46],[24,-46],[48,-46],
-      [-50,-28],[-34,-26],[0,-26],[34,-26],[50,-28],
-      [-46,-10],[-28,0],[28,0],[46,-10],
-      [-48,14],[-30,14],[0,14],[30,14],[48,14],
-      [-46,32],[-22,30],[0,28],[22,30],[46,32],
-      [-32,48],[0,48],[32,48],[0,3.0,0],[46,2.5,-17]
+      [-104,0,-10],[-104,0,10],[-54,0,-12],[-54,0,12],[-14,0,-12],[-14,0,12],
+      [14,0,-12],[14,0,12],[54,0,-12],[54,0,12],[104,0,-10],[104,0,10],
+      [-104,1.5,-96],[-64,1.5,-96],[-20,1.5,-96],[20,1.5,-96],[64,1.5,-96],[104,1.5,-96],
+      [-104,1.5,-40],[-54,1.5,-36],[-16,1.5,-42],[16,1.5,-42],[62,1.5,-36],[104,1.5,-36],
+      [-112,1.5,52],[-64,1.5,36],[-18,1.5,42],[18,1.5,42],[64,1.5,36],[104,1.5,96],
+      [-104,1.5,96],[-62,1.5,96],[0,1.5,96],[42,1.5,96],
+      [0,4.5,0],[-32,4.5,0],[32,4.5,0],[-82,4.7,-62],[-44,4.7,-62],[62,4.7,64],[36,5.0,-84.2],[96,5.0,43.8]
     ],
     build(){
-      buildFloorAndRoof(120, 112, 8.4, 0x767c80, 0x1c2024);
-      buildOuterWalls(60, 56, 'brick', 0x8e7c72);
-      // 中央 36m 双梯高架钢天桥（y = 3.0m，下方通道畅通）
-      addBox(0, 2.7, 0, 36, 0.3, 7.6, 'steel', 0x565e66, {tile:3});
-      [[-16,-3.2],[-5,-3.2],[5,-3.2],[16,-3.2],[-16,3.2],[-5,3.2],[5,3.2],[16,3.2]].forEach(p=>addBox(p[0],0,p[1],0.48,2.7,0.48,'steel',0x464c52));
-      addStairsX(-24.0, 0, 3.2, 12, 0.5, 0.25, 1, 0);
-      addStairsX( 24.0, 0, 3.2, 12, 0.5, 0.25,-1, 0);
-      addGuardRail(0, 3.0, -3.75, 35.6, false);
-      addGuardRail(0, 3.0,  3.75, 35.6, false);
-      addWoodenCrate(-10,3.0,0,1.4,1.1,1.4); addWoodenCrate(10,3.0,-1.6,1.4,1.1,1.4); addWoodenCrate(0,3.0,1.8,1.5,1.1,1.2);
-      // 北侧货运铁路支线 + 两节 18.5m 重型钢制货运车厢（中路留缺口穿行）
+      buildFloorAndRoof(240, 224, 11.6, 0x767c80, 0x1c2024);
+      buildOuterWalls(120, 112, 'brick', 0x8e7c72);
+      // 1. 南北高台码头（y=1.5m）与中央下沉干船坞运河（z: -20..20, y=0）+ 8 条宽坡道连通
+      addBox(0, 0, -65, 238, 1.5, 90, 'floor', 0x747a7e, {tile:4});
+      addBox(0, 0,  65, 238, 1.5, 90, 'floor', 0x747a7e, {tile:4});
+      [-88,-32,32,88].forEach(rx=>{
+        addRampZ(rx, -20, 6.2, 7.5, 1.5, 0, 1);
+        addRampZ(rx,  20, 6.2, 7.5, 1.5, 0,-1);
+      });
+      // 下沉运河内部地形：龙骨土坡、集装箱、沙袋战壕与积水
+      addTerrainMound(-36, 0, 0, 9, 8, 3, 'concrete', 0x6a6e6c);
+      addTerrainMound( 36, 0, 0, 9, 8, 3, 'concrete', 0x6a6e6c);
+      addContainer(-56, 0, 9, 3, 0x8a3a32, 0); addContainer(56, 0, 9, 3, 0x2f6275, 0);
+      addSandbagWall(-20, 8, 5.2, false, 0); addSandbagWall(20, -8, 5.2, false, 0);
+      addPuddle(-12, 0, 3.2, 2.2, 1.3); addPuddle(12, 0, 3.0, 2.4, 2.7);
+      // 2. 中央十字高架钢天桥（y=4.5m）+ 南北上桥坡道（1.5->4.5）+ 东西跨渠立交桥（y=3.0m）
+      addBox(0, 4.2, 0, 10, 0.3, 52, 'steel', 0x565e66, {tile:3});
+      addBox(0, 4.2, 0, 88, 0.3, 8, 'steel', 0x565e66, {tile:3});
+      [[-4.5,-16],[4.5,-16],[-4.5,16],[4.5,16],[-22,-3.5],[-22,3.5],[22,-3.5],[22,3.5],[-40,-3.5],[-40,3.5],[40,-3.5],[40,3.5]].forEach(p=>addBox(p[0],0,p[1],0.5,4.2,0.5,'steel',0x464c52));
+      addRampZ(0, -38, 4.6, 12, 1.5, 4.5, 1);
+      addRampZ(0,  38, 4.6, 12, 1.5, 4.5,-1);
+      addGuardRail(-4.9, 4.5, -14.5, 21, true); addGuardRail(4.9, 4.5, -14.5, 21, true);
+      addGuardRail(-4.9, 4.5,  14.5, 21, true); addGuardRail(4.9, 4.5,  14.5, 21, true);
+      addGuardRail(-24.5, 4.5, -3.9, 39, false); addGuardRail(-24.5, 4.5, 3.9, 39, false);
+      addGuardRail( 24.5, 4.5, -3.9, 39, false); addGuardRail( 24.5, 4.5, 3.9, 39, false);
+      addWoodenCrate(-16,4.5,0,1.4,1.1,1.4); addWoodenCrate(16,4.5,0,1.4,1.1,1.4);
+      [-72, 72].forEach(bx=>{
+        addBox(bx, 2.7, 0, 9.0, 0.3, 44, 'concrete', 0x7c8286, {tile:3});
+        [-16,16].forEach(bz=>{ addBox(bx-4.1,0,bz,0.5,2.7,0.5,'steel',0x464c52); addBox(bx+4.1,0,bz,0.5,2.7,0.5,'steel',0x464c52); });
+        addRampZ(bx, -30, 5.2, 8.0, 1.5, 3.0, 1);
+        addRampZ(bx,  30, 5.2, 8.0, 1.5, 3.0,-1);
+        addGuardRail(bx-4.3, 3.0, 0, 43.4, true); addGuardRail(bx+4.3, 3.0, 0, 43.4, true);
+      });
+      // 3. 西北海关双楼区（可登顶楼台 y=4.7m + 空中连廊）
+      addTrenchBunker(-82, 1.5, -66, 18, 16, 'plaster', 0x868a84, -1);
+      addTrenchBunker(-44, 1.5, -66, 18, 16, 'plaster', 0x868a84,  1);
+      addBox(-63, 4.35, -66, 20, 0.35, 5.2, 'steel', 0x565e66, {tile:2});
+      addGuardRail(-63, 4.7, -63.5, 19.6, false); addGuardRail(-63, 4.7, -68.5, 19.6, false);
+      addDesk(-82, -66, 3.2, 0.9, 0, 1.5); addDesk(-44, -66, 3.2, 0.9, 1, 1.5);
+      addTerrainMound(-63, 1.5, -42, 10, 8, 3, 'concrete', 0x6e7270);
+      addTerrainMound(-96, 1.5, -36, 9, 9, 3, 'concrete', 0x6e7270);
+      // 4. 东北双股货运铁路场 + 4 节火车皮 + 龙门吊二层平台（y=4.0m）+ 瞭望塔（y=5.0m）
       const railM = PM(0x6e757c,0.35,0.85), tieM = M('wood',0x4a3826);
-      [-35.1,-32.9].forEach(rz=>staticMesh(new THREE.BoxGeometry(110,0.12,0.10), railM, 0, 0.08, rz, 0,0,0, {cast:false}));
-      for(let rx=-52;rx<=52;rx+=1.5) staticMesh(rbox(0.22,0.08,2.9,0.01), tieM, rx, 0.04, -34, 0,0,0, {cast:false});
-      addBox(-15, 0.35, -34, 18.5, 3.1, 3.3, 'metal', 0x6a3830, {tile:3, cover:true});
-      addBox( 15, 0.35, -34, 18.5, 3.1, 3.3, 'metal', 0x2f5468, {tile:3, cover:true});
-      [[-22,-34],[-8,-34],[8,-34],[22,-34]].forEach(b=>staticMesh(rbox(2.4,0.35,2.8,0.02),PM(0x202428,0.6,0.7),b[0],0.20,b[1],0,0,0,{cast:false}));
-      // 西北海关查验办公区（砖混隔墙 + 多门框 + 办公桌 + 机柜）
-      wallXsegs(-8, [[-56,-44],[-40,-28]], 'plaster', 0x868a84); doorFrameX(-8,-44,-40,'plaster',0x868a84);
-      wallZsegs(-28, [[-24,-18],[-14,-8]], 'plaster', 0x868a84); doorFrameZ(-28,-18,-14,'plaster',0x868a84);
-      addDesk(-48,-16,3.2,0.9,0); addDesk(-38,-16,3.2,0.9,1); addDesk(-48,-22,3.0,0.9,2);
-      addFileCabinet(-55,-14,Math.PI/2); addServerRack(-32,-22,0);
-      addWallProp('breaker',-28.3,1.5,-12,-Math.PI/2); addWallProp('extinguisher',-40.5,0,-8.3,0);
-      // 东北龙门吊控制二层平台（y = 2.5m）+ 顶部黄色重型双梁行车
-      addBox(46, 2.2, -17, 22, 0.3, 18, 'concrete', 0x8a8e90, {tile:3});
-      [[35.5,-8.5],[56.5,-8.5],[35.5,-25.5],[56.5,-25.5],[46,-8.5]].forEach(p=>addBox(p[0],0,p[1],0.45,2.2,0.45,'steel',0x484e54));
-      addStairsZ(38, -3.0, 3.2, 10, 0.5, 0.25, -1, 0);
-      addGuardRail(48.5, 2.5, -8.1, 16.5, false);
-      addGuardRail(35.1, 2.5, -17, 17.6, true);
-      addWoodenCrate(44,2.5,-20,1.5,1.2,1.5); addDrum(52,2.5,-14,0); addDrum(52.8,2.5,-14.4,1);
-      [-18,-6].forEach(gz=>staticMesh(rbox(114,0.55,0.48,0.03),PM(0xc89218,0.48,0.62),0,WALL_H-0.9,gz,0,0,0,{cast:false}));
-      // 西南大型集装箱迷宫（10 座全尺寸集装箱 + 货架 + 木箱）
+      [-52, -80].forEach(rz=>{
+        [-1.1,1.1].forEach(dz=>staticMesh(new THREE.BoxGeometry(86,0.12,0.10), railM, 62, 1.58, rz+dz, 0,0,0, {cast:false}));
+        for(let rx=22;rx<=102;rx+=1.6) staticMesh(rbox(0.22,0.08,2.9,0.01), tieM, rx, 1.54, rz, 0,0,0, {cast:false});
+      });
+      addBox(44, 1.85, -52, 18.5, 3.1, 3.3, 'metal', 0x6a3830, {tile:3, cover:true});
+      addBox(74, 1.85, -52, 18.5, 3.1, 3.3, 'metal', 0x2f5468, {tile:3, cover:true});
+      addBox(56, 1.85, -80, 18.5, 3.1, 3.3, 'metal', 0x7a6432, {tile:3, cover:true});
+      addBox(86, 1.85, -80, 18.5, 3.1, 3.3, 'metal', 0x3b5842, {tile:3, cover:true});
+      addWatchTower(36, 1.5, -86);
+      [-64,-34].forEach(gz=>staticMesh(rbox(228,0.65,0.52,0.03),PM(0xc89218,0.48,0.62),0,WALL_H-1.0,gz,0,0,0,{cast:false}));
+      // 5. 西南地下货道立交（隧道 y=1.5m / 桥顶 y=4.9m）+ 双层集装箱山（4.12m）
+      addUnderpassTunnel(-64, 1.5, 64, 7.0, 24, false, 'concrete', 0x767c82);
       [
-        [-42, 18, 9, 3, 0x8a3a32], [-24, 18, 3, 9, 0x2f6275], [-14, 24, 9, 3, 0x9a7430],
-        [-44, 34, 3, 9, 0x45603a], [-28, 36, 9, 3, 0x7a3a32], [-14, 38, 3, 9, 0x2f5f75],
-        [-38, 44, 9, 3, 0x7a6a30], [-14, -18, 9, 3, 0x3a4f7a], [14, -18, 3, 9, 0x8a3a32], [10, 8, 9, 3, 0x45603a]
-      ].forEach(c=>addContainer(c[0],c[1],c[2],c[3],c[4]));
-      addRack(-54,28,1.5,12); addRack(-34,26,8,1.5);
-      // 东南查验车场 + 防撞墩 + 沙袋掩体 + 托盘 + 积水
+        [-96,42,9,3,0x8a3a32],[-82,42,3,9,0x2f6275],[-46,42,9,3,0x9a7430],[-32,42,3,9,0x45603a],
+        [-96,86,3,9,0x7a3a32],[-82,88,9,3,0x2f5f75],[-46,86,9,3,0x7a6a30],[-32,86,3,9,0x3a4f7a]
+      ].forEach(c=>addContainer(c[0],c[1],c[2],c[3],c[4],1.5));
+      addContainer(-96, 42, 9, 3, 0x2f6275, 4.12); addContainer(-46, 86, 9, 3, 0x8a3a32, 4.12);
+      addRampX(-108, 42, 3.0, 7.5, 1.5, 4.12, 1);
+      addRack(-106, 64, 1.5, 14, 1.5); addTerrainMound(-24, 1.5, 64, 9, 9, 3, 'concrete', 0x6e7270);
+      // 6. 东南港口指挥堡垒（可登顶 y=4.7m）+ 瞭望塔（y=5.0m）+ 查验车场 + 土坡掩体
+      addTrenchBunker(62, 1.5, 68, 20, 16, 'concrete', 0x787e84, -1);
+      addWatchTower(96, 1.5, 42);
+      addTerrainMound(36, 1.5, 48, 10, 8, 3, 'concrete', 0x6c706c);
+      addTerrainMound(86, 1.5, 88, 10, 10, 4, 'concrete', 0x6c706c);
       [
-        [20,20,0.12,0x3b4d5e,false], [32,18,-0.25,0x6e2e28,true], [44,20,1.48,0x2c4a38,false],
-        [20,34,1.52,0x7d6c48,false], [36,34,0.08,0x485058,true], [48,36,-0.18,0x2b3e58,false],
-        [18,46,0.35,0x783a32,false], [42,46,1.55,0x5c646c,false]
-      ].forEach(v=>addParkedCar(v[0],0,v[1],v[2],v[3],v[4]));
-      addJerseyBarrier(-6,24,4.5,false); addJerseyBarrier(6,24,4.5,false);
-      addSandbagWall(-6,-22,5.0,false); addSandbagWall(6,-22,5.0,false);
-      addWoodenCrate(0,0,22,1.5,1.3,1.5); addWoodenCrate(0,0,-14,1.5,1.3,1.5);
-      addPallet(-18,4,0.2,true); addPallet(22,-6,-0.3,true);
-      addTireStack(-6,40,4); addTireStack(8,40,4);
-      addPuddle(-10,12,2.4,1.6,1.3); addPuddle(14,14,2.2,1.8,2.9);
-      [[-36,-22],[0,-22],[36,-22],[-36,22],[36,22]].forEach(p=>addIBeam(p[0],p[1]));
-      // 12 盏大跨度厂房泛光灯（2 盏中心主灯开启阴影）
+        [24,44,0.12,0x3b4d5e,false], [46,40,-0.25,0x6e2e28,true], [26,68,1.52,0x7d6c48,false],
+        [44,88,0.08,0x485058,true], [86,62,-0.18,0x2b3e58,false], [26,96,0.35,0x783a32,false],
+        [-14,-66,0.22,0x3b4d5e,false], [14,-66,-0.18,0x2c4a38,true], [-16,74,1.48,0x5c646c,false], [16,74,1.55,0x6e2e28,false]
+      ].forEach(v=>addParkedCar(v[0],1.5,v[1],v[2],v[3],v[4]));
+      addJerseyBarrier(-12, 46, 5.0, false, 1.5); addJerseyBarrier(12, 46, 5.0, false, 1.5);
+      addSandbagWall(-12, -32, 5.2, false, 1.5); addSandbagWall(12, -32, 5.2, false, 1.5);
+      addTireStack(-14, 88, 4, 1.5); addTireStack(14, 88, 4, 1.5);
+      // 7. 16 盏超巨幅厂房泛光灯（2 盏中心主灯开启阴影）
       [
-        [-38,-36,0xffe4b8,false],[-0,-36,0xd8eaff,false],[38,-36,0xffe4b8,false],
-        [-38,-12,0xd8eaff,true], [0,-12,0xfff2dc,false],[38,-12,0xd8eaff,false],
-        [-38, 14,0xffe4b8,false],[0, 14,0xfff2dc,false],[38, 14,0xffe4b8,true],
-        [-38, 38,0xd8eaff,false],[0, 38,0xffe4b8,false],[38, 38,0xd8eaff,false]
-      ].forEach((l,i)=>addLamp(l[0],l[1],l[2],l[3],76,i===4||i===7));
+        [-82,-78,0xffe4b8,false],[-28,-78,0xd8eaff,false],[28,-78,0xffe4b8,false],[82,-78,0xd8eaff,false],
+        [-82,-26,0xd8eaff,true], [-28,-26,0xfff2dc,false],[28,-26,0xfff2dc,false],[82,-26,0xd8eaff,false],
+        [-82, 26,0xffe4b8,false],[-28, 26,0xfff2dc,true], [28, 26,0xfff2dc,true], [82, 26,0xffe4b8,false],
+        [-82, 78,0xd8eaff,false],[-28, 78,0xffe4b8,false],[28, 78,0xd8eaff,false],[82, 78,0xffe4b8,false]
+      ].forEach((l,i)=>addLamp(l[0],l[1],l[2],l[3],115,i===5||i===10));
     }
   },
 
-  /* ---- 个人军备竞赛专属地图 2（双倍巨幅 116×120m）：废弃军用机库群 ---- */
+  /* ---- 个人军备竞赛专属地图 2（四倍面积 232×240m 复杂立体地形）：废弃军用机库群 ---- */
   a2_airbase: {
     id:'a2_airbase', mode:'armsrace', name:'废弃军用机库群', short:'军用机库群',
-    sub:'军备竞赛 02 · 116×120m 双倍巨幅双运输机机库',
-    desc:'面积翻倍的 116×120m 巨型军用机库群，停机坪中央停放两架高翼战术运输机（翼下可穿行作战），东西两侧为 48m 双层检修钢廊桥，北侧设雷达指挥掩体，南侧为军械整备场。',
-    w:116, d:120, dustW:106, dustD:110,
-    bg:0x05070a, fogColor:0x06090d, fogDensity:0.0135, hemiSky:0x88a4c2, hemiGnd:0x1a1e22,
-    start:{x:0, y:0, z:52, yaw:0},
+    sub:'军备竞赛 02 · 232×240m 四倍超巨幅多层立体机场',
+    desc:'面积扩大至四倍（232×240m）的巨型军用机库群：中央十字下沉战壕与 4 座跨壕立交桥、4 大抬高停机坪、4 架高翼战术运输机（翼下可穿行）、东西 140m 双层检修廊桥、北侧三层雷达指挥堡垒与 6 座阶梯防爆土坡。',
+    w:232, d:240, dustW:208, dustD:216, hemiInt:0.78,
+    bg:0x05070a, fogColor:0x06090d, fogDensity:0.0072, hemiSky:0x92aecb, hemiGnd:0x1e2226,
+    start:{x:0, y:0, z:104, yaw:0},
     spawns:[
-      [-48,-52],[-26,-48],[0,-48],[26,-48],[48,-52],
-      [-50,-28],[-32,-26],[0,-26],[32,-26],[50,-28],
-      [-34,-8],[0,-8],[34,-8],
-      [-34,14],[0,16],[34,14],
-      [-48,32],[-24,32],[0,32],[24,32],[48,32],
-      [-46,50],[0,52],[46,50],
-      [-50,2.75,-12],[-50,2.75,12],[50,2.75,-12],[50,2.75,12]
+      [-104,0,-10],[-104,0,10],[-56,0,-12],[-56,0,12],[-24,0,-12],[-24,0,12],
+      [24,0,-12],[24,0,12],[56,0,-12],[56,0,12],[104,0,-10],[104,0,10],
+      [0,0,-44],[0,0,44],[0,1.25,-106],[0,0,104],
+      [-94,1.25,-96],[-42,1.25,-96],[42,1.25,-96],[94,1.25,-96],
+      [-94,1.25,-34],[-44,1.25,-34],[46,1.25,-34],[94,1.25,-34],
+      [-94,1.25,34],[-46,1.25,34],[34,1.25,34],[94,1.25,34],
+      [-94,1.25,96],[-42,1.25,96],[26,1.25,96],[94,1.25,96],
+      [-102,4.0,-42],[-102,4.0,42],[102,4.0,-42],[102,4.0,42],
+      [62,4.45,-58],[-46,3.25,0],[46,3.25,0],[84,4.75,-82.2],[-84,4.75,85.8],[-6,4.45,-82]
     ],
     build(){
-      buildFloorAndRoof(116, 120, 8.6, 0x5c6266, 0x181c22);
-      buildOuterWalls(58, 60, 'concrete', 0x707880);
-      // 停机坪黄色滑行道标线
-      const lineM = PM(0xc8981c,0.75,0.06);
-      staticMesh(new THREE.BoxGeometry(0.24,0.01,96), lineM, 0, 0.008, 0, 0,0,0, {cast:false});
-      [-28,28].forEach(z=>staticMesh(new THREE.BoxGeometry(82,0.01,0.22), lineM, 0, 0.008, z, 0,0,0, {cast:false}));
-      // 中央双停机位：两架巨型高翼战术运输机（机翼下方畅通可作战）
-      addTacticalAircraft(-18, -2,  0.18, 0x48544c);
-      addTacticalAircraft( 18,  6, -2.95, 0x46525e);
-      // 东西双侧 48m 二层检修钢廊桥（y = 2.75m，各配南北双梯）
-      [-50, 50].forEach(cx=>{
-        addBox(cx, 2.45, 0, 12, 0.3, 48, 'steel', 0x4e565e, {tile:3});
-        const innerX = cx < 0 ? cx + 5.9 : cx - 5.9;
-        [-20,-10,0,10,20].forEach(pz=>addBox(innerX, 0, pz, 0.44, 2.45, 0.44, 'steel', 0x3e444a));
-        addStairsZ(cx < 0 ? -48 : 48,  29.5, 3.0, 11, 0.5, 0.25, -1, 0);
-        addStairsZ(cx < 0 ? -48 : 48, -29.5, 3.0, 11, 0.5, 0.25,  1, 0);
-        addGuardRail(innerX, 2.75, 0, 47.2, true);
-        addWoodenCrate(cx, 2.75, -16, 1.4, 1.1, 1.4);
-        addWoodenCrate(cx, 2.75,  16, 1.4, 1.1, 1.4);
-        addServerRack(cx + (cx<0?-4:4), 0, cx<0?Math.PI/2:-Math.PI/2, 2.75);
+      buildFloorAndRoof(232, 240, 12.0, 0x5c6266, 0x181c22);
+      buildOuterWalls(116, 120, 'concrete', 0x707880);
+      // 1. 四象限抬高停机坪（y=1.25m）+ 中央十字下沉战壕（x:-16..16, z:-18..18, y=0）+ 12 条坡道
+      addBox(-65, 0, -68, 98, 1.25, 100, 'floor', 0x62686e, {tile:4});
+      addBox( 65, 0, -68, 98, 1.25, 100, 'floor', 0x62686e, {tile:4});
+      addBox(-65, 0,  68, 98, 1.25, 100, 'floor', 0x62686e, {tile:4});
+      addBox( 65, 0,  68, 98, 1.25, 100, 'floor', 0x62686e, {tile:4});
+      [-76,-34,34,76].forEach(rx=>{
+        addRampZ(rx, -18, 5.6, 6.5, 1.25, 0, 1);
+        addRampZ(rx,  18, 5.6, 6.5, 1.25, 0,-1);
       });
-      // 北侧四门雷达航电指挥掩体（x: -24..24, z: -54..-34）
-      wallXsegs(-34, [[-24,-12],[-8,8],[12,24]], 'concrete', 0x646c74);
-      doorFrameX(-34,-12,-8,'concrete',0x646c74); doorFrameX(-34,8,12,'concrete',0x646c74);
-      wallZsegs(-24, [[-54,-46],[-42,-34]], 'concrete', 0x646c74); doorFrameZ(-24,-46,-42,'concrete',0x646c74);
-      wallZsegs( 24, [[-54,-46],[-42,-34]], 'concrete', 0x646c74); doorFrameZ( 24,-46,-42,'concrete',0x646c74);
-      addDesk(-8,-44,3.4,1.0,0); addDesk(8,-44,3.4,1.0,1);
-      addServerRack(-18,-51,0); addServerRack(18,-51,0);
-      staticMesh(rbox(6.4,2.0,0.10,0.02),PM(0x161a20,0.4,0.7),0,2.8,-53.6,0,0,0,{cast:false});
-      staticMesh(new THREE.PlaneGeometry(6.0,1.7),PM(0x0c2838,0.2,0.05,{emissive:0x1b74a8,emissiveIntensity:0.85}),0,2.8,-53.52,0,0,0,{cast:false,recv:false});
-      // 南侧军械集装箱与装甲车队整备场（z: 26..50）
+      [-72,72].forEach(rz=>{
+        addRampX(-16, rz, 5.6, 6.5, 1.25, 0, 1);
+        addRampX( 16, rz, 5.6, 6.5, 1.25, 0,-1);
+      });
+      // 2. 四座跨壕立交天桥（y=3.25m，下方 y=0 战壕畅通）
+      [[0,-44],[0,44]].forEach(b=>{
+        addBox(b[0], 2.95, b[1], 34, 0.3, 6.8, 'steel', 0x565e66, {tile:3});
+        addRampX(-17, b[1], 4.8, 7.5, 1.25, 3.25, -1);
+        addRampX( 17, b[1], 4.8, 7.5, 1.25, 3.25,  1);
+        addGuardRail(0, 3.25, b[1]-3.3, 33.4, false); addGuardRail(0, 3.25, b[1]+3.3, 33.4, false);
+      });
+      [[-46,0],[46,0]].forEach(b=>{
+        addBox(b[0], 2.95, b[1], 6.8, 0.3, 38, 'steel', 0x565e66, {tile:3});
+        addRampZ(b[0], -19, 4.8, 7.5, 1.25, 3.25, -1);
+        addRampZ(b[0],  19, 4.8, 7.5, 1.25, 3.25,  1);
+        addGuardRail(b[0]-3.3, 3.25, 0, 37.4, true); addGuardRail(b[0]+3.3, 3.25, 0, 37.4, true);
+      });
+      // 3. 四架高翼战术运输机（中央下沉检修坑 1 架 + 三大停机坪 3 架，翼下皆可穿行）
+      addTacticalAircraft(0, 0, 0.22, 0x48544c, 0);
+      addTacticalAircraft(-58, -56, 0.35, 0x46525e, 1.25);
+      addTacticalAircraft( 58,  56,-2.75, 0x48544c, 1.25);
+      addTacticalAircraft(-62,  58, 1.45, 0x46525e, 1.25);
+      // 4. 北侧三层雷达指挥堡垒（y=1.25 -> 4.45 -> 6.95m 顶层狙击台）
+      addBox(0, 0, -84, 46, 1.25, 54, 'floor', 0x62686e, {tile:4});
+      addTrenchBunker(0, 1.25, -82, 24, 18, 'concrete', 0x6c747c, 1);
+      addBox(0, 6.65, -84, 8.0, 0.3, 8.0, 'steel', 0x4e565e, {tile:2});
+      addRampZ(0, -73, 3.0, 7.0, 4.45, 6.95, -1);
+      addGuardRail(0, 6.95, -80.1, 7.6, false);
+      addDesk(-6,-82,3.4,1.0,0,1.25); addDesk(6,-82,3.4,1.0,1,1.25);
+      // 5. 东西双侧 140m 二层检修钢廊桥（y=4.0m，各配 3 条斜坡通道）
+      [-102, 102].forEach(cx=>{
+        addBox(cx, 3.70, 0, 12, 0.3, 140, 'steel', 0x4e565e, {tile:3});
+        const innerX = cx < 0 ? cx + 5.9 : cx - 5.9;
+        [-60,-30,0,30,60].forEach(pz=>addBox(innerX, 1.25, pz, 0.46, 2.45, 0.46, 'steel', 0x3e444a));
+        addRampZ(cx < 0 ? -102 : 102, -70, 3.6, 10, 1.25, 4.0, -1);
+        addRampZ(cx < 0 ? -102 : 102,  70, 3.6, 10, 1.25, 4.0,  1);
+        addRampX(cx < 0 ? -96 : 96, 0, 3.6, 10, 1.25, 4.0, cx < 0 ? 1 : -1);
+        addGuardRail(innerX, 4.0, -35, 64, true); addGuardRail(innerX, 4.0, 35, 64, true);
+        addWoodenCrate(cx, 4.0, -24, 1.4, 1.1, 1.4); addWoodenCrate(cx, 4.0, 24, 1.4, 1.1, 1.4);
+      });
+      // 6. 可登顶掩体堡垒、6 座四阶防爆土坡、2 座钢制瞭望塔、燃料罐与装甲车队
+      addTrenchBunker(62, 1.25, -62, 18, 16, 'concrete', 0x707880, -1);
+      addWatchTower(84, 1.25, -84); addWatchTower(-84, 1.25, 84);
+      [[-32,-34],[-82,-24],[34,-34],[82,26],[-34,34],[34,88]].forEach(m=>addTerrainMound(m[0],1.25,m[1],11,9,4,'concrete',0x666a68));
+      addSandbagWall(-6, 76, 5.4, false, 0); addSandbagWall(6, -24, 5.4, false, 0);
+      addJerseyBarrier(-6, 26, 4.8, false, 0); addJerseyBarrier(6, 26, 4.8, false, 0);
       [
-        [-36,36,9,3,0x45603a], [-16,38,3,9,0x6e6242], [16,38,3,9,0x45603a], [36,36,9,3,0x3a4f7a],
-        [-38,-36,9,3,0x465258], [38,-36,9,3,0x6a3830]
-      ].forEach(c=>addContainer(c[0],c[1],c[2],c[3],c[4]));
+        [-84,-76,9,3,0x45603a], [-74,-96,3,9,0x6e6242], [44,78,9,3,0x45603a], [84,88,3,9,0x3a4f7a],
+        [-38,88,9,3,0x465258], [76,-34,9,3,0x6a3830]
+      ].forEach(c=>addContainer(c[0],c[1],c[2],c[3],c[4],1.25));
       [
-        [-28,44,0.22,0x3d4d3a,true], [-8,42,1.52,0x5c5442,false], [8,42,-1.52,0x3b4852,false],
-        [28,44,-0.25,0x3d4d3a,true], [-28,-18,1.57,0x485058,false], [28,-18,1.57,0x5a4c38,true]
-      ].forEach(v=>addParkedCar(v[0],0,v[1],v[2],v[3],v[4]));
-      addSandbagWall(-8,24,4.8,false); addSandbagWall(8,24,4.8,false);
-      addJerseyBarrier(0,22,4.6,false); addJerseyBarrier(-34,10,4.5,true); addJerseyBarrier(34,10,4.5,true);
-      addTireStack(-6,48,4); addTireStack(6,48,4);
-      [[-28,14,0],[-27.2,14.4,1],[28,-10,2],[27.2,-10.4,3]].forEach(d=>addDrum(d[0],0,d[1],d[2]));
-      addPallet(-8,-16,0.2,true); addPallet(8,18,-0.2,true);
-      addPuddle(-4,12,2.5,1.8,1.4); addPuddle(10,-14,2.2,1.5,3.2);
-      // 机库顶部大跨度钢桁架梁
-      const trussM=PM(0x282d32,0.58,0.68), beamG=new THREE.BoxGeometry(114,0.34,0.26);
-      [-44,-26,-8,10,28,46].forEach(z=>staticMesh(beamG,trussM,0,WALL_H-0.25,z,0,0,0,{cast:false}));
-      // 12 盏巨型机库泛光灯（2 盏中心主灯开启阴影）
+        [-78,42,0.22,0x3d4d3a,true], [-40,42,1.52,0x5c5442,false], [38,-88,-1.52,0x3b4852,false],
+        [78,34,-0.25,0x3d4d3a,true], [-82,-42,1.57,0x485058,false], [46,96,1.57,0x5a4c38,true]
+      ].forEach(v=>addParkedCar(v[0],1.25,v[1],v[2],v[3],v[4]));
+      // 7. 机库大跨度钢桁架梁 + 16 盏高空泛光灯（2 盏中心主灯开启阴影）
+      const trussM=PM(0x282d32,0.58,0.68), beamG=new THREE.BoxGeometry(228,0.44,0.34);
+      [-92,-56,-20,20,56,92].forEach(z=>staticMesh(beamG,trussM,0,WALL_H-0.32,z,0,0,0,{cast:false}));
       [
-        [-38,-40,0xdceaff,false],[0,-40,0xfff0d4,false],[38,-40,0xdceaff,false],
-        [-38,-14,0xffe4b8,false],[0,-14,0xdceaff,true], [38,-14,0xffe4b8,false],
-        [-38, 14,0xdceaff,false],[0, 14,0xfff2dc,true], [38, 14,0xdceaff,false],
-        [-38, 42,0xffe4b8,false],[0, 42,0xdceaff,false],[38, 42,0xffe4b8,false]
-      ].forEach((l,i)=>addLamp(l[0],l[1],l[2],l[3],78,i===4||i===7));
+        [-78,-84,0xdceaff,false],[-26,-84,0xfff0d4,false],[26,-84,0xdceaff,false],[78,-84,0xfff0d4,false],
+        [-78,-28,0xffe4b8,false],[-26,-28,0xdceaff,true], [26,-28,0xfff2dc,false],[78,-28,0xffe4b8,false],
+        [-78, 28,0xdceaff,false],[-26, 28,0xfff2dc,false],[26, 28,0xdceaff,true], [78, 28,0xffe4b8,false],
+        [-78, 84,0xffe4b8,false],[-26, 84,0xdceaff,false],[26, 84,0xffe4b8,false],[78, 84,0xdceaff,false]
+      ].forEach((l,i)=>addLamp(l[0],l[1],l[2],l[3],118,i===5||i===10));
+    }
+  },
+
+  /* ---- 战术实弹训练靶场（44×76m 室内全功能靶场） ---- */
+  r1_range: {
+    id:'r1_range', mode:'range', name:'战术实弹训练靶场', short:'训练靶场',
+    sub:'训练场 · 10M~50M 多靶道实弹射击与枪械检视',
+    desc:'44×76m 室内全功能战术实弹靶场：5 格隔音射击位、10~50m 人形计分靶、5 联速射倒伏钢靶、双层电动导轨移动靶、东侧弹道压枪墙、西侧 CQB 破门角与 2 具战术假人。',
+    w:44, d:76, dustW:40, dustD:70, hemiInt:0.84,
+    bg:0x080b0e, fogColor:0x090d11, fogDensity:0.0085, hemiSky:0xb2c6da, hemiGnd:0x2a2c2e,
+    start:{x:0, y:0, z:27, yaw:0},
+    spawns:[
+      [-12,26],[-6,26],[0,26],[6,26],[12,26],[-18,20],[18,20],[-18,2],[18,2],[-10,-16],[10,-16],[0,32]
+    ],
+    build(){
+      buildFloorAndRoof(44, 76, 6.8, 0x72787c, 0x22262b);
+      buildOuterWalls(22, 38, 'concrete', 0x7a8086);
+      // 1. 射击线与 10M / 20M / 35M / 50M 地面距离标线 + 距离指示牌
+      staticMesh(new THREE.BoxGeometry(32, 0.012, 0.28), _propCache.hazMat, 0, 0.008, 24.0, 0,0,0, {cast:false});
+      const lineM = PM(0xc8d2cc, 0.85, 0.02);
+      [[14,'10M','CLOSE'],[4,'20M','PISTOL/SMG'],[-11,'35M','CARBINE'],[-26,'50M','MARKSMAN']].forEach(d=>{
+        staticMesh(new THREE.BoxGeometry(30, 0.01, 0.14), lineM, 0, 0.007, d[0], 0,0,0, {cast:false});
+        const sMat = new THREE.MeshBasicMaterial({map:makeRangeSignTex(d[1], d[2])});
+        staticMesh(new THREE.BoxGeometry(1.9, 0.85, 0.06), sMat, -21.65, 3.3, d[0], 0, Math.PI/2, 0, {cast:false});
+        staticMesh(new THREE.BoxGeometry(1.9, 0.85, 0.06), sMat,  21.65, 3.3, d[0], 0,-Math.PI/2, 0, {cast:false});
+        staticMesh(new THREE.BoxGeometry(1.9, 0.85, 0.06), sMat, 0, 4.95, d[0], 0, 0, 0, {cast:false});
+      });
+      // 2. 五格隔音射击位（x=-12,-6,0,6,12，两侧留通道可直接走入靶区）
+      [-15,-9,-3,3,9,15].forEach(dx=>{
+        addBox(dx, 0, 24.2, 0.18, 2.35, 2.4, 'wood', 0x62503c, {cover:true});
+        addBox(dx, 1.35, 24.2, 0.22, 0.85, 1.5, 'plaster', 0x3b4842, {collide:false});
+      });
+      [-12,-6,0,6,12].forEach((bx,i)=>{
+        addBox(bx, 0, 24.0, 2.6, 0.90, 0.85, 'cabinet', 0x3c4448, {cover:true});
+        addWoodenCrate(bx+1.8, 0, 25.0, 0.65, 0.48, 0.55);
+        if(i%2===0) addWallProp('cone', bx-1.8, 0, 25.6, 0);
+      });
+      // 3. 顶部防跳弹吸音挡板 & 50M 终点防弹沙土坡与轮胎阻挡墙
+      [22,15,8,1,-6,-13,-20,-27].forEach(bz=>{
+        staticMesh(rbox(36, 0.95, 0.22, 0.02), PM(0x282d32,0.88,0.08), 0, WALL_H-0.95, bz, -0.22,0,0, {cast:false});
+      });
+      addBox(0, 0, -35.8, 40, 2.4, 3.8, 'concrete', 0x5c5850, {tile:4, cover:true});
+      addSandbagWall(-10, -33.2, 6.0, false, 0); addSandbagWall(0, -33.2, 6.0, false, 0); addSandbagWall(10, -33.2, 6.0, false, 0);
+      [-15,-7,1,9,16].forEach(tx=>addTireStack(tx, -34.0, 4, 0));
+      // 4. 后方军械整备区（桌台、弹药箱、柜子、灭火器）
+      addDesk(-12, 34.5, 3.6, 0.95, 0, 0); addDesk(0, 34.5, 4.0, 0.95, 1, 0); addDesk(12, 34.5, 3.6, 0.95, 2, 0);
+      addRack(-18, 32, 0, 5.2, 0); addRack(18, 32, 0, 5.2, 0);
+      addWallProp('extinguisher', -21.7, 0, 28, Math.PI/2);
+      addWallProp('breaker', 21.7, 1.4, 28, -Math.PI/2);
+      // 5. 东侧弹道压枪墙 & 西侧 CQB 破门掩体角
+      addBox(18.6, 0, 14.5, 0.45, 3.0, 6.2, 'concrete', 0x707478, {cover:true});
+      staticMesh(new THREE.BoxGeometry(0.06, 2.4, 4.4), new THREE.MeshStandardMaterial({map:getRangeGridTex(), roughness:0.88}), 18.33, 1.45, 14.5, 0,0,0, {cast:false});
+      addBox(-17.2, 0, 14.2, 4.2, 2.4, 0.36, 'wood', 0x7a5c3e, {cover:true});
+      addBox(-14.9, 0, 12.2, 0.36, 2.4, 4.2, 'wood', 0x7a5c3e, {cover:true});
+      addDrum(-16.0, 0, 15.8, 0); addDrum(17.2, 0, 10.5, 1);
+      // 6. 9 具计分人形纸靶 + 8 块倒伏钢靶 + 2 具电动导轨移动靶
+      [
+        [-16.5, 11, 'CQB 8M'], [-6, 14, '10M'],
+        [-12, 4, '20M'], [-6, 4, '20M'], [0, 4, '20M'],
+        [-6, -11, '35M'], [6, -11, '35M'],
+        [-10, -26, '50M'], [0, -26, '50M']
+      ].forEach(p=>addRangePaperTarget(p[0], p[1], p[2]));
+      [3.6, 5.1, 6.6, 8.1, 9.6].forEach(sx=>addRangeSteelPlate(sx, 9.0, '15M 钢靶', true));
+      addRangeSteelPlate(6.0,  -1.0, '25M 钢靶', false);
+      addRangeSteelPlate(12.0,-16.0, '40M 钢靶', false);
+      addRangeSteelPlate(10.0,-26.0, '50M 钢靶', false);
+      addRangeMovingTarget(-5.0,  5.0,  6.5, 1.15, 0.0, '18M 移动靶');
+      addRangeMovingTarget(-11.0,11.0, -8.0, 0.92, 1.7, '32M 移动靶');
+      // 7. 12 盏靶场高亮泛光灯（2 盏开启阴影）
+      [
+        [-12,26,0xe8f2ff,false],[0,26,0xfff4e0,false],[12,26,0xe8f2ff,false],
+        [-10,12,0xfff4e0,false],[0,12,0xe8f2ff,true],[10,12,0xfff4e0,false],
+        [-10,-4,0xe8f2ff,false],[0,-4,0xfff4e0,true],[10,-4,0xe8f2ff,false],
+        [-10,-22,0xfff4e0,false],[0,-22,0xe8f2ff,false],[10,-22,0xfff4e0,false]
+      ].forEach((l,i)=>addLamp(l[0],l[1],l[2],l[3],62,i===4||i===7));
     }
   }
 };
@@ -2421,6 +2854,7 @@ function loadMap(mapId){
   scene.fog.density = mp.fogDensity || 0.028;
   hemiLight.color.setHex(mp.hemiSky || 0x8aa0b8);
   hemiLight.groundColor.setHex(mp.hemiGnd || 0x20201c);
+  hemiLight.intensity = mp.hemiInt || 0.55;
   mp.build();
   addDustField(mp.dustW || 52, mp.dustD || 54, WALL_H, mp.hemiSky || 0xd8e0e8);
   mapRoot.userData.mapSize = {w: mp.w || 56, d: mp.d || 56};
@@ -2834,6 +3268,8 @@ const P = {
   ],
   mag:30,res:INIT_RESERVE,reload:0,reloadDur:2.0,fireCd:0,aim:0,aimProg:0,aimWasHeld:false,
   sinceHurt:999,breathT:0,sprintShake:0,hitShake:0,landShake:0,wasOnGround:true,prevVy:0,flinchP:0,flinchY:0,flinchR:0,
+  freeX:0,freeY:0,wallTuck:0,gPosX:0,gPosY:0,gPosZ:0,gVelX:0,gVelY:0,gVelZ:0,gRotX:0,gRotY:0,gRotZ:0,gRVelX:0,gRVelY:0,gRVelZ:0,reloadTapStage:0,
+  inspectT:0,inspectDur:3.6,inspectStage:0,
   kick:0,bloom:0,recoilV:0,recoilH:0,swayX:0,swayY:0,dead:false,deadT:0,hurt:0,stepPhase:0
 };
 const R_PLAYER=0.35;
@@ -2862,6 +3298,7 @@ function extrudeProfile(pts,width,bev){
 }
 
 const gun = new THREE.Group();
+gun.rotation.order = 'YXZ';
 camera.add(gun);
 const weaponModels = {};
 let activeWeaponModel = null;
@@ -3050,6 +3487,13 @@ function attachLeftHand(parent, x, y, z, style){
   addG(wrist,new THREE.CircleGeometry(0.0135,14),WM.mWatchFace,-0.016,0.0335,0.004,-1.35,0,0.4);
   addG(wrist,getSleeveGeo(true),WM.mSleeve,0,0,0.010,0,0,0);
   return lh;
+}
+
+function bindWeaponHands(ud, rh, lh){
+  ud.rightHand = rh || null;
+  ud.leftHand = lh || null;
+  if(rh){ rh.userData.bp = rh.position.clone(); rh.userData.br = rh.rotation.clone(); }
+  if(lh){ lh.userData.bp = lh.position.clone(); lh.userData.br = lh.rotation.clone(); }
 }
 
 function addPicatinny(parent, y, zStart, count, spacing){
@@ -3393,8 +3837,8 @@ function buildWeaponMesh(id, customMods, includeHands){
   const root = new THREE.Group();
   const mods = WEAPONS[id] && !WEAPONS[id].isMelee ? getWeaponMods(id, customMods) : null;
   const ud = {
-    id, mods, opticY:0.090, aimZ:-0.24, hip:[0.19,-0.19,-0.37], muzzle:[0,0.016,-0.77],
-    magGroup:null, slideMesh:null, pumpMesh:null, cylGroup:null, laserNode:null
+    id, mods, opticY:0.090, aimZ:-0.24, hip:[0.165,-0.175,-0.355], muzzle:[0,0.016,-0.77],
+    magGroup:null, slideMesh:null, pumpMesh:null, cylGroup:null, cylSpinGroup:null, laserNode:null, rightHand:null, leftHand:null
   };
   root.userData = ud;
 
@@ -3437,11 +3881,13 @@ function buildWeaponMesh(id, customMods, includeHands){
     ud.laserNode = mountTac3D(root, mods.tac, id);
     if(includeHands){
       const vGrip = (mods.grip === 'vert' || mods.grip === 'stubby');
-      attachRightHand(root,0.018,-0.072,0.072,false);
-      attachLeftHand(root,-0.022,vGrip?-0.055:-0.010,vGrip?-0.270:-0.275, vGrip?'vfg':'rifle');
+      bindWeaponHands(ud,
+        attachRightHand(root,0.018,-0.072,0.072,false),
+        attachLeftHand(root,-0.022,vGrip?-0.055:-0.010,vGrip?-0.270:-0.275, vGrip?'vfg':'rifle')
+      );
     }
   } else if(id === 'mp9'){
-    ud.aimZ = -0.22; ud.hip = [0.18,-0.18,-0.34];
+    ud.aimZ = -0.22; ud.hip = [0.155,-0.168,-0.330];
     addG(root,extrudeProfile([[-0.095,0.002],[0.165,0.002],[0.168,0.038],[-0.085,0.038],[-0.098,0.020]],0.042,0.0025),WM.mTan);
     addG(root,extrudeProfile([[-0.092,0.002],[-0.078,-0.024],[0.035,-0.024],[0.055,-0.056],[0.112,-0.052],[0.125,0.002]],0.040,0.0025),WM.mAnod);
     ud.slideMesh = addG(root,rbox(0.005,0.015,0.062,0.0015),WM.mBolt,0.021,0.020,-0.030);
@@ -3465,11 +3911,13 @@ function buildWeaponMesh(id, customMods, includeHands){
     ud.laserNode = mountTac3D(root, mods.tac, id);
     if(includeHands){
       const vGrip = (mods.grip === 'vert' || mods.grip === 'stubby');
-      attachRightHand(root,0.018,-0.070,0.062,false);
-      attachLeftHand(root,-0.020,vGrip?-0.058:-0.012,-0.235, vGrip?'vfg':'rifle');
+      bindWeaponHands(ud,
+        attachRightHand(root,0.018,-0.070,0.062,false),
+        attachLeftHand(root,-0.020,vGrip?-0.058:-0.012,-0.235, vGrip?'vfg':'rifle')
+      );
     }
   } else if(id === 'm870'){
-    ud.aimZ = -0.25; ud.hip = [0.20,-0.20,-0.38];
+    ud.aimZ = -0.25; ud.hip = [0.175,-0.182,-0.365];
     addG(root,extrudeProfile([[-0.125,-0.016],[0.135,-0.016],[0.142,0.032],[-0.095,0.034],[-0.130,0.010]],0.044,0.003),WM.mAnod);
     ud.slideMesh = addG(root,rbox(0.005,0.016,0.078,0.0015),WM.mChrome,0.022,0.014,-0.025);
     addG(root,rbox(0.008,0.032,0.15,0.002),WM.mDark,-0.024,0.008,-0.04);
@@ -3501,11 +3949,13 @@ function buildWeaponMesh(id, customMods, includeHands){
     mountGrip3D(pump, mods.grip, -0.026, -0.36);
     if(includeHands){
       const vGrip = (mods.grip === 'vert' || mods.grip === 'stubby');
-      attachRightHand(root,0.018,-0.068,0.105,false);
-      attachLeftHand(pump,-0.022,vGrip?-0.072:-0.020,-0.35, vGrip?'vfg':'rifle');
+      bindWeaponHands(ud,
+        attachRightHand(root,0.018,-0.068,0.105,false),
+        attachLeftHand(pump,-0.022,vGrip?-0.072:-0.020,-0.35, vGrip?'vfg':'rifle')
+      );
     }
   } else if(id === 'mk14'){
-    ud.aimZ = -0.22; ud.hip = [0.20,-0.20,-0.39];
+    ud.aimZ = -0.22; ud.hip = [0.175,-0.182,-0.375];
     addG(root,extrudeProfile([[-0.125,0.002],[0.180,0.002],[0.185,0.042],[-0.095,0.042],[-0.125,0.018]],0.046,0.003),WM.mAnod);
     addG(root,extrudeProfile([[-0.118,0.002],[-0.095,-0.026],[0.040,-0.026],[0.055,-0.055],[0.155,-0.055],[0.165,0.002]],0.044,0.0025),WM.mTan);
     ud.slideMesh = addG(root,rbox(0.006,0.018,0.085,0.0015),WM.mChrome,0.023,0.022,-0.045);
@@ -3534,12 +3984,14 @@ function buildWeaponMesh(id, customMods, includeHands){
     ud.laserNode = mountTac3D(root, mods.tac, id);
     if(includeHands){
       const vGrip = (mods.grip === 'vert' || mods.grip === 'stubby');
-      attachRightHand(root,0.018,-0.072,0.075,false);
-      attachLeftHand(root,-0.024,vGrip?-0.056:-0.012,-0.30, vGrip?'vfg':'rifle');
+      bindWeaponHands(ud,
+        attachRightHand(root,0.018,-0.072,0.075,false),
+        attachLeftHand(root,-0.024,vGrip?-0.056:-0.012,-0.30, vGrip?'vfg':'rifle')
+      );
     }
   } else if(id === 'g19' || id === 'g18c'){
     const isAuto = id === 'g18c';
-    ud.aimZ = -0.22; ud.hip = [0.14,-0.16,-0.31];
+    ud.aimZ = -0.22; ud.hip = [0.115,-0.152,-0.295];
     addG(root,extrudeProfile([[-0.065,-0.008],[0.118,-0.008],[0.118,0.008],[-0.055,0.008]],0.030,0.002),WM.mPoly);
     addG(root,extrudeProfile([[-0.058,0.004],[-0.008,0.004],[-0.032,-0.102],[-0.082,-0.096]],0.031,0.0035),WM.mPoly);
     addG(root,extrudeProfile([[-0.010,-0.006],[0.042,-0.006],[0.044,-0.034],[-0.008,-0.034],[-0.005,-0.028],[0.038,-0.028],[0.036,-0.012],[-0.008,-0.012]],0.014,0.001),WM.mPoly);
@@ -3570,11 +4022,13 @@ function buildWeaponMesh(id, customMods, includeHands){
     ud.muzzle = [0, 0.021, mz];
     ud.laserNode = mountTac3D(root, mods.tac, id);
     if(includeHands){
-      attachRightHand(root,0.016,-0.056,0.088,false);
-      attachLeftHand(root,-0.018,-0.058,0.082,'pistol');
+      bindWeaponHands(ud,
+        attachRightHand(root,0.016,-0.056,0.088,false),
+        attachLeftHand(root,-0.018,-0.058,0.082,'pistol')
+      );
     }
   } else if(id === 'rev357'){
-    ud.aimZ = -0.23; ud.hip = [0.15,-0.17,-0.33];
+    ud.aimZ = -0.23; ud.hip = [0.125,-0.158,-0.315];
     addG(root,extrudeProfile([[-0.065,-0.012],[0.065,-0.012],[0.065,0.042],[-0.052,0.042],[-0.072,0.015]],0.028,0.0025),WM.mChrome);
     addG(root,new THREE.CylinderGeometry(0.0095,0.010,0.19,14),WM.mChrome,0,0.030,-0.16,Math.PI/2,0,0);
     addG(root,rbox(0.016,0.014,0.185,0.003),WM.mChrome,0,0.016,-0.155);
@@ -3587,16 +4041,18 @@ function buildWeaponMesh(id, customMods, includeHands){
 
     const cylPivot = new THREE.Group(); cylPivot.position.set(-0.018,-0.006,-0.005); root.add(cylPivot);
     ud.cylGroup = cylPivot;
-    addG(cylPivot,new THREE.CylinderGeometry(0.021,0.021,0.048,16),WM.mSteel,0.018,0.024,0,Math.PI/2,0,0);
-    for(let f=0;f<6;f++){ const fa=f*Math.PI/3+Math.PI/6; addG(cylPivot,rbox(0.005,0.005,0.034,0.001),WM.mDark,0.018+Math.cos(fa)*0.020,0.024+Math.sin(fa)*0.020,0,0,0,fa); }
+    const cylSpin = new THREE.Group(); cylSpin.position.set(0.018,0.024,0); cylPivot.add(cylSpin);
+    ud.cylSpinGroup = cylSpin;
+    addG(cylSpin,new THREE.CylinderGeometry(0.021,0.021,0.048,16),WM.mSteel,0,0,0,Math.PI/2,0,0);
+    for(let f=0;f<6;f++){ const fa=f*Math.PI/3+Math.PI/6; addG(cylSpin,rbox(0.005,0.005,0.034,0.001),WM.mDark,Math.cos(fa)*0.020,Math.sin(fa)*0.020,0,0,0,fa); }
     const caseCol = mods.mag === 'fast' ? 0xe07a32 : 0xd4a448;
     for(let a=0;a<6;a++){
       const ang=a*Math.PI/3;
-      addG(cylPivot,new THREE.CylinderGeometry(0.0042,0.0042,0.050,8),PM(caseCol,0.28,0.90),0.018+Math.cos(ang)*0.0115,0.024+Math.sin(ang)*0.0115,0,Math.PI/2,0,0);
+      addG(cylSpin,new THREE.CylinderGeometry(0.0042,0.0042,0.050,8),PM(caseCol,0.28,0.90),Math.cos(ang)*0.0115,Math.sin(ang)*0.0115,0,Math.PI/2,0,0);
     }
     if(mods.mag === 'fast'){
       // 六发同步金属快速装弹星形月夹
-      addG(cylPivot,new THREE.CylinderGeometry(0.016,0.016,0.004,6),WM.mTan,0.018,0.024,0.026,Math.PI/2,0,0);
+      addG(cylSpin,new THREE.CylinderGeometry(0.016,0.016,0.004,6),WM.mTan,0,0,0.026,Math.PI/2,0,0);
     }
 
     if(mods.optic !== 'iron') addPicatinny(root,0.045,-0.01,9,0.014);
@@ -3605,8 +4061,10 @@ function buildWeaponMesh(id, customMods, includeHands){
     ud.muzzle = [0, 0.030, mz];
     ud.laserNode = mountTac3D(root, mods.tac, id);
     if(includeHands){
-      attachRightHand(root,0.016,-0.056,0.102,false);
-      attachLeftHand(root,-0.018,-0.058,0.096,'pistol');
+      bindWeaponHands(ud,
+        attachRightHand(root,0.016,-0.056,0.102,false),
+        attachLeftHand(root,-0.018,-0.058,0.096,'pistol')
+      );
     }
   } else if(id === 'knife'){
     ud.hip = [0.16,-0.17,-0.32];
@@ -3624,8 +4082,10 @@ function buildWeaponMesh(id, customMods, includeHands){
     const edge=extrudeProfile([[0.013,0.048],[0.0195,0.048],[0.0195,0.204],[-0.003,0.256],[-0.005,0.246],[0.013,0.200]],0.0022,0.0004);
     addG(w,edge,WM.mChrome,0,0,0);
     if(includeHands){
-      attachRightHand(w,0.012,-0.015,0.018,true);
-      attachLeftHand(root,-0.16,-0.08,-0.02,'rifle');
+      bindWeaponHands(ud,
+        attachRightHand(w,0.012,-0.015,0.018,true),
+        attachLeftHand(root,-0.16,-0.08,-0.02,'rifle')
+      );
     }
   } else if(id === 'baton'){
     ud.hip = [0.17,-0.18,-0.33];
@@ -3639,8 +4099,10 @@ function buildWeaponMesh(id, customMods, includeHands){
     addG(w,new THREE.CylinderGeometry(0.0085,0.0105,0.18,14),WM.mChrome,0,0.345,0);
     addG(w,new THREE.SphereGeometry(0.0125,12,10),WM.mSteel,0,0.44,0);
     if(includeHands){
-      attachRightHand(w,0.012,-0.01,0.018,true);
-      attachLeftHand(root,-0.17,-0.09,-0.01,'rifle');
+      bindWeaponHands(ud,
+        attachRightHand(w,0.012,-0.01,0.018,true),
+        attachLeftHand(root,-0.17,-0.09,-0.01,'rifle')
+      );
     }
   } else if(id === 'axe'){
     ud.hip = [0.18,-0.19,-0.34];
@@ -3656,8 +4118,10 @@ function buildWeaponMesh(id, customMods, includeHands){
     const axeEdge=extrudeProfile([[0.078,0.252],[0.098,0.274],[0.106,0.366],[0.086,0.382],[0.090,0.360],[0.082,0.275]],0.004,0.0008);
     addG(w,axeEdge,WM.mChrome,0,0,0);
     if(includeHands){
-      attachRightHand(w,0.012,0.0,0.018,true);
-      attachLeftHand(root,-0.17,-0.09,-0.01,'rifle');
+      bindWeaponHands(ud,
+        attachRightHand(w,0.012,0.0,0.018,true),
+        attachLeftHand(root,-0.17,-0.09,-0.01,'rifle')
+      );
     }
   }
   return root;
@@ -3725,11 +4189,21 @@ function equipSlot(idx, instant){
   P.adsToggle = false;
   P.semiLatch = false;
   P.meleeSwing = 0;
+  P.reloadTapStage = 0;
+  P.inspectT = 0;
+  P.inspectStage = 0;
   P.switchT = instant ? 0 : 0.22;
 
   Object.keys(weaponModels).forEach(k=>{ weaponModels[k].visible = false; });
   activeWeaponModel = getOrBuildWeaponModel(def.id);
   activeWeaponModel.visible = true;
+  const aud = activeWeaponModel.userData;
+  if(aud && aud.leftHand && aud.leftHand.userData.bp){ aud.leftHand.position.copy(aud.leftHand.userData.bp); aud.leftHand.rotation.copy(aud.leftHand.userData.br); }
+  if(aud && aud.rightHand && aud.rightHand.userData.bp){ aud.rightHand.position.copy(aud.rightHand.userData.bp); aud.rightHand.rotation.copy(aud.rightHand.userData.br); }
+  if(aud && aud.cylGroup) aud.cylGroup.rotation.z = 0;
+  if(aud && aud.cylSpinGroup) aud.cylSpinGroup.rotation.z = 0;
+  if(aud && aud.magGroup) aud.magGroup.position.set(0,0,0);
+  if(aud && aud.pumpMesh) aud.pumpMesh.position.z = 0;
   const mp = activeWeaponModel.userData.muzzle || [0,0.016,-0.77];
   muzzleSprite.position.set(mp[0], mp[1], mp[2]);
   muzzleLight.position.set(mp[0], mp[1]+0.03, mp[2]-0.10);
@@ -3780,7 +4254,8 @@ function updatePlayerLaser(wep, eParts){
   camera.updateMatrixWorld(true);
   lNode.getWorldPosition(_lO);
   _lD.set(0,0,-1).transformDirection(activeWeaponModel.matrixWorld);
-  _lC.set(0,0,-1).transformDirection(camera.matrixWorld);
+  const fkL = 1 - P.aim * 0.88;
+  _lC.set((P.freeX||0)*fkL, (P.freeY||0)*fkL, -1).normalize().transformDirection(camera.matrixWorld);
   _lD.lerp(_lC, 0.58 + 0.42 * P.aim).normalize();
 
   _laserRay.set(_lO, _lD); _laserRay.near = 0.05; _laserRay.far = 48;
@@ -4317,6 +4792,7 @@ function finishLoading(failed){
   btn.textContent = '关卡模式';
   if($('endlessBtn')) $('endlessBtn').disabled = false;
   if($('armsBtn')) $('armsBtn').disabled = false;
+  if($('rangeBtn')) $('rangeBtn').disabled = false;
   $('loadinfo').textContent = USE_FALLBACK
     ? '高精度模型加载失败，已使用简化人物'
     : '真人面部扫描与骨骼动画模型已就绪';
@@ -4682,7 +5158,7 @@ function makeEnemy(x,y,z,wave){
     losT:Math.random()*0.3, los:false, lastSeen:0,
     wp:null, stuck:0, detour:0, detDir:1, coverUsed:false, coverPt:null, coverWait:0,
     lk:{x:0,z:0}, alertT:0, walk:rand(0,6.28), stepPrev:0, speed:0,
-    flashT:0, hitFlashT:0, flashing:false, aimPose:0, runPose:0, seed:rand(0,10), wave:wave,
+    flashT:0, hitFlashT:0, flashing:false, aimPose:0, runPose:0, smoothPitch:0, hitFlinch:0, seed:rand(0,10), wave:wave,
     fallback:USE_FALLBACK, matPairs:[]
   };
 
@@ -4834,9 +5310,12 @@ function makeEnemy(x,y,z,wave){
   return e;
 }
 
+const _pR = new THREE.Vector3(), _pL = new THREE.Vector3(), _vFwd = new THREE.Vector3();
 function syncEnemyVisuals(e, dt){
   const g = e.group;
   e.recoil = Math.max(0, e.recoil - dt * 11.5);
+  if(e.hitFlashT > 0.065) e.hitFlinch = Math.min(1, (e.hitFlinch||0) + 0.65);
+  e.hitFlinch = Math.max(0, (e.hitFlinch||0) - dt * 4.8);
 
   // 共享材质指针切换实现受击闪红（零材质克隆与零每帧颜色修改）
   if(e.hitFlashT > 0){
@@ -4895,6 +5374,16 @@ function syncEnemyVisuals(e, dt){
   e.aimPose = lerp(e.aimPose, inCombatAim ? 1 : 0, Math.min(1, dt*8));
   e.runPose = lerp(e.runPose, isRunning ? 1 : 0, Math.min(1, dt*8));
   const ap = e.aimPose, runK = e.runPose;
+  const tx = (e.rival && !e.rival.dead) ? e.rival.x : P.x;
+  const ty = (e.rival && !e.rival.dead) ? (e.rival.y + 1.34) : (P.y + P.camY - 0.18);
+  const tz = (e.rival && !e.rival.dead) ? e.rival.z : P.z;
+  const tDist = Math.max(1, Math.hypot(tx - e.x, tz - e.z));
+  const rawAimPitch = clamp(-Math.atan2(ty - (e.y + 1.36), tDist), -0.52, 0.52);
+  e.smoothPitch = lerp(e.smoothPitch || 0, inCombatAim ? rawAimPitch : 0, Math.min(1, dt * 9.5));
+  const ep = e.smoothPitch;
+  const flinch = e.hitFlinch || 0;
+  const patrolScan = Math.sin(elapsed * 1.15 + e.seed * 1.7) * (1 - ap) * (1 - runK * 0.7);
+  const breathE = Math.sin(elapsed * 2.25 + e.seed) * 0.018;
 
   if(!e.fallback && e.mixer){
     if(e.headBone) e.headBone.scale.set(1,1,1);
@@ -4928,23 +5417,32 @@ function syncEnemyVisuals(e, dt){
     g.updateMatrixWorld(true);
 
     if(!e.dead){
-      const totalTwist = e.torsoTwist;
-      if(Math.abs(totalTwist) > 0.001){
-        rotateBoneWorldAxis(e.spineBone,  _yAxis, totalTwist * 0.52);
-        rotateBoneWorldAxis(e.spine2Bone, _yAxis, totalTwist * 0.48);
+      const bladeTwist = e.torsoTwist + 0.15 * ap - 0.10 * runK + patrolScan * 0.10;
+      if(Math.abs(bladeTwist) > 0.001){
+        rotateBoneWorldAxis(e.spineBone,  _yAxis, bladeTwist * 0.52);
+        rotateBoneWorldAxis(e.spine2Bone, _yAxis, bladeTwist * 0.48);
       }
-      _v2.set(Math.cos(e.yaw + e.torsoTwist), 0, -Math.sin(e.yaw + e.torsoTwist));
-      if(e.recoil > 0.01) rotateBoneWorldAxis(e.spine2Bone, _v2, -e.recoil * 0.075);
+      _v2.set(Math.cos(e.yaw + bladeTwist), 0, -Math.sin(e.yaw + bladeTwist));
+      _vFwd.set(Math.sin(e.yaw + bladeTwist), 0, Math.cos(e.yaw + bladeTwist));
+      rotateBoneWorldAxis(e.spineBone,  _v2, 0.04*ap + 0.06*runK + ep*0.18 - flinch*0.07);
+      rotateBoneWorldAxis(e.spine2Bone, _v2, 0.06*ap + 0.09*runK + ep*0.24 - e.recoil*0.085 - flinch*0.11);
+      if(flinch > 0.01) rotateBoneWorldAxis(e.spine2Bone, _vFwd, Math.sin(e.seed*7)*flinch*0.09);
       if(isReloading){
         const lookDown = Math.sin(Math.PI * clamp(rp*1.15,0,1)) * 0.28;
         rotateBoneWorldAxis(e.neckBone || e.headBone, _v2, lookDown);
-      } else if(e.state === 'patrol'){
-        rotateBoneWorldAxis(e.headBone, _yAxis, Math.sin(elapsed*1.25 + e.seed) * 0.22);
+      } else {
+        if(ap > 0.02){
+          rotateBoneWorldAxis(e.neckBone || e.headBone, _v2, 0.065*ap + ep*0.36);
+          rotateBoneWorldAxis(e.headBone, _vFwd, 0.13*ap);
+        }
+        if(ap < 0.95) rotateBoneWorldAxis(e.headBone, _yAxis, patrolScan * 0.26);
       }
 
-      _qAim.setFromAxisAngle(_yAxis, e.yaw + e.torsoTwist);
-      const strideBob = Math.sin(e.walk) * (0.03 + 0.07 * runK) * (1 - ap*0.7);
+      _qAim.setFromAxisAngle(_yAxis, e.yaw + e.torsoTwist + patrolScan*0.14);
+      const strideBob = Math.sin(e.walk) * (0.026 + 0.065 * runK) * (1 - ap*0.72);
       const recKick = e.recoil;
+      const py = -Math.tan(ep) * 0.22 * ap;
+      const spPump = Math.sin(e.walk) * runK;
 
       if(isReloading){
         aimArmBone(e.rArm,  _qAim,  0.05, -0.22, 0.11, 0.94);
@@ -4965,10 +5463,16 @@ function syncEnemyVisuals(e, dt){
         aimArmBone(e.lArm,  _qAim, -0.06, uly, ulz, 0.94);
         aimArmBone(e.lFore, _qAim, lx, ly, lz, 0.97);
       } else {
-        aimArmBone(e.rArm,  _qAim,  0.04, lerp(-0.24,-0.18,ap)+recKick*0.03, lerp(0.08,0.15,ap)-recKick*0.03, lerp(0.82,0.97,ap));
-        aimArmBone(e.rFore, _qAim,  lerp(0.12,0.08,ap), lerp(-0.02,0.06,ap)+strideBob+recKick*0.05, 0.20-recKick*0.03, lerp(0.88,0.98,ap));
-        aimArmBone(e.lArm,  _qAim, -0.07, lerp(-0.24,-0.21,ap)+recKick*0.02, lerp(0.13,0.19,ap)-recKick*0.03, lerp(0.82,0.97,ap));
-        aimArmBone(e.lFore, _qAim, -0.17+runK*0.05, lerp(-0.02,0.10,ap)+strideBob*1.2+recKick*0.06, 0.23-runK*0.04-recKick*0.03, lerp(0.88,0.98,ap));
+        const rForeX = lerp(0.11 + runK*0.08, 0.06, ap);
+        const rForeY = lerp(-0.06 - runK*0.03, 0.065, ap) + py + strideBob + breathE + recKick*0.05;
+        const rForeZ = lerp(0.19, 0.21, ap) - recKick*0.03;
+        const lForeX = lerp(-0.14 + runK*0.11 + spPump*0.04, -0.185, ap);
+        const lForeY = lerp(-0.08 + runK*0.04, 0.095, ap) + py*1.12 + strideBob*1.15 + breathE + recKick*0.06;
+        const lForeZ = lerp(0.21 - runK*0.05, 0.25, ap) - recKick*0.03;
+        aimArmBone(e.rArm,  _qAim,  0.04, lerp(-0.25,-0.17,ap)+py*0.45+recKick*0.03, lerp(0.07,0.15,ap)-recKick*0.03, lerp(0.84,0.98,ap));
+        aimArmBone(e.rFore, _qAim,  rForeX, rForeY, rForeZ, lerp(0.90,0.99,ap));
+        aimArmBone(e.lArm,  _qAim, -0.06, lerp(-0.25,-0.19,ap)+py*0.50+recKick*0.02, lerp(0.12,0.20,ap)-recKick*0.03, lerp(0.84,0.98,ap));
+        aimArmBone(e.lFore, _qAim,  lForeX, lForeY, lForeZ, lerp(0.90,0.99,ap));
       }
     }
 
@@ -4997,28 +5501,37 @@ function syncEnemyVisuals(e, dt){
       e.torsoHit.position.set(_v1.x, _v1.y + 0.05, _v1.z);
     }
     if(e.rHand && e.gunAnchor){
-      _v1.setFromMatrixPosition(e.rHand.matrixWorld);
-      g.worldToLocal(_v1);
+      _pR.setFromMatrixPosition(e.rHand.matrixWorld);
+      g.worldToLocal(_pR);
       const tw = e.torsoTwist;
-      const recBack = e.recoil * 0.045;
+      const recBack = e.recoil * 0.048;
       e.gunAnchor.position.set(
-        _v1.x + Math.sin(tw)*(0.03 - recBack) + 0.015,
-        _v1.y - 0.01 + e.recoil*0.012,
-        _v1.z + Math.cos(tw)*(0.03 - recBack)
+        _pR.x + Math.sin(tw)*(0.026 - recBack) + 0.012,
+        _pR.y - 0.012 + e.recoil*0.012,
+        _pR.z + Math.cos(tw)*(0.026 - recBack)
       );
-      const tx = (e.rival && !e.rival.dead) ? e.rival.x : P.x;
-      const ty = (e.rival && !e.rival.dead) ? (e.rival.y + 1.34) : (P.y + P.camY - 0.18);
-      const tz = (e.rival && !e.rival.dead) ? e.rival.z : P.z;
-      const dist = Math.max(1, Math.hypot(tx-e.x, tz-e.z));
-      const aimPitch = clamp(-Math.atan2(ty-(e.y+1.34), dist), -0.45, 0.45);
-      const runSw = Math.sin(e.walk) * 0.14 * runK;
+      const isMeleeVis = !!(e.gunAnchor.userData.meleeVis && e.gunAnchor.userData.meleeVis.visible);
+      const runSw = Math.sin(e.walk) * 0.16 * runK;
       if(isReloading){
-        const slap = (rp>0.70&&rp<0.80) ? 0.08 : 0;
-        e.gunAnchor.rotation.set(-0.28 + slap, tw + 0.28, 0.52);
+        const slap = (rp>0.72&&rp<0.84) ? 0.10 : 0;
+        e.gunAnchor.rotation.set(-0.26 + slap, tw + 0.30, -0.48);
+      } else if(!isMeleeVis && e.lHand){
+        _pL.setFromMatrixPosition(e.lHand.matrixWorld);
+        g.worldToLocal(_pL);
+        const gdx = _pL.x - e.gunAnchor.position.x;
+        const gdy = (_pL.y - 0.038) - e.gunAnchor.position.y;
+        const gdz = _pL.z - e.gunAnchor.position.z;
+        const ghz = Math.max(0.08, Math.hypot(gdx, gdz));
+        const hYaw = Math.atan2(gdx, gdz);
+        const hPitch = clamp(-Math.atan2(gdy, ghz), -0.65, 0.65);
+        const basePitch = lerp(hPitch + 0.16 + runK*0.06, lerp(hPitch, ep, 0.68), ap) - e.recoil*0.14 - flinch*0.10;
+        const baseYaw   = lerp(wrapAng(hYaw), tw, ap*0.62) + patrolScan*0.08 + runSw*0.45;
+        const baseRoll  = lerp(-0.28 - runK*0.20, -0.12, ap) + runSw*0.35 - e.recoil*0.07;
+        e.gunAnchor.rotation.set(basePitch, baseYaw, baseRoll);
       } else {
-        const basePitch = lerp(0.30 + runK*0.12, aimPitch, ap) - e.recoil * 0.12;
-        const baseYaw   = tw + lerp(0.26 + runK*0.24 + runSw, 0.0, ap);
-        const baseRoll  = lerp(0.10, 0.0, ap) + runSw*0.5;
+        const basePitch = lerp(0.24 + runK*0.10, ep, ap) - e.recoil * 0.14;
+        const baseYaw   = tw + lerp(0.28 + runK*0.28 + runSw, 0.0, ap) + patrolScan*0.12;
+        const baseRoll  = lerp(-0.26, -0.10, ap) + runSw*0.4;
         e.gunAnchor.rotation.set(basePitch, baseYaw, baseRoll);
       }
     }
@@ -5040,21 +5553,18 @@ function syncEnemyVisuals(e, dt){
       if(e.shinR) e.shinR.rotation.x = Math.max(0,  Math.cos(ph)) * amp * 0.85;
     }
     if(e.upperTorso && !e.dead){
-      e.upperTorso.rotation.y = e.torsoTwist;
-      e.upperTorso.rotation.x = runK * 0.14 - e.recoil * 0.07;
+      const bladeTw = e.torsoTwist + 0.14*ap - 0.10*runK;
+      e.upperTorso.rotation.y = bladeTw;
+      e.upperTorso.rotation.x = 0.06*ap + runK * 0.16 + ep*0.35 - e.recoil * 0.08 - flinch*0.12;
       if(isReloading){
-        e.gunAnchor.rotation.set(-0.26, 0.25, 0.50);
+        e.gunAnchor.rotation.set(-0.26, 0.25, -0.48);
         e.pArmL.rotation.set(0.75 + magPull*0.55, 0, 0.25);
       } else {
-        const tx = (e.rival && !e.rival.dead) ? e.rival.x : P.x;
-        const ty = (e.rival && !e.rival.dead) ? (e.rival.y + 1.34) : (P.y + P.camY - 0.18);
-        const tz = (e.rival && !e.rival.dead) ? e.rival.z : P.z;
-        const dist = Math.max(1, Math.hypot(tx-e.x, tz-e.z));
-        const aimPitch = clamp(-Math.atan2(ty-(e.y+1.34), dist), -0.45, 0.45);
-        e.gunAnchor.rotation.set(lerp(0.28, aimPitch, ap) - e.recoil*0.12, lerp(0.24, 0, ap), 0);
+        const sw = Math.sin(e.walk) * 0.12 * runK;
+        e.gunAnchor.rotation.set(lerp(0.24 + runK*0.08, ep*0.65, ap) - e.recoil*0.12, lerp(0.26 + runK*0.22, 0, ap) + patrolScan*0.10 + sw, lerp(-0.24, -0.10, ap));
         e.gunAnchor.position.z = 0.25 - e.recoil*0.04;
-        e.pArmR.rotation.set(lerp(0.95, 1.25, ap) + e.recoil*0.10, 0, -0.22);
-        e.pArmL.rotation.set(lerp(1.00, 1.30, ap) + e.recoil*0.10, 0,  0.38);
+        e.pArmR.rotation.set(lerp(0.92, 1.25 - ep*0.6, ap) + e.recoil*0.10, 0, -0.22);
+        e.pArmL.rotation.set(lerp(0.98, 1.30 - ep*0.6, ap) + e.recoil*0.10, 0,  0.38);
       }
     }
   }
@@ -5078,6 +5588,13 @@ function hasLOS(e){
 }
 function randomWP(){
   if(activeSpawns && activeSpawns.length){
+    if(gameMode === 'armsrace' && Math.random() < 0.50){
+      const near = activeSpawns.filter(s=>{
+        const sx=s[0], sz=s.length===2?s[1]:s[2];
+        return Math.hypot(sx-P.x, sz-P.z) < 75;
+      });
+      if(near.length){ const s = pick(near); return {x:s[0], z:s.length===2?s[1]:s[2]}; }
+    }
     const s = pick(activeSpawns);
     return {x:s[0], z:s.length===2 ? s[1] : s[2]};
   }
@@ -5185,6 +5702,20 @@ function enemyFire(e,dist,targetBot){
 }
 function killEnemy(e,head,killer){
   if(e.dead) return;
+  if(e.isDummy){
+    e.dead = true; e.deadT = 0; e.reloading = 0;
+    for(let i=0;i<e.parts.length;i++){
+      const idx = enemyParts.indexOf(e.parts[i]);
+      if(idx >= 0) enemyParts.splice(idx, 1);
+    }
+    sfxThud(0);
+    rangeStats.lastTxt = '击倒战术假人 · 1.4 秒后自动复位';
+    const f=document.createElement('div');
+    f.textContent=(head?'爆头击倒 ':'击倒 ')+'战术假人 · 即将自动复位';
+    f.style.color='#9fd4a0';
+    $('feed').appendChild(f); setTimeout(()=>f.remove(),2600);
+    return;
+  }
   e.dead=true; e.deadT=0; e.reloading=0;
   for(let i=0;i<e.parts.length;i++){
     const idx=enemyParts.indexOf(e.parts[i]);
@@ -5214,6 +5745,30 @@ function killEnemy(e,head,killer){
 }
 function updEnemy(e,dt){
   const g=e.group;
+  if(e.isDummy){
+    if(e.dead){
+      e.deadT += dt; e.flashT = 0;
+      const k = Math.min(1, e.deadT / 0.35);
+      const ease = 1 - Math.pow(1 - k, 2.4);
+      g.rotation.x = -ease * (Math.PI / 2);
+      g.position.set(e.x, e.y + ease * 0.14, e.z);
+      syncEnemyVisuals(e, dt);
+      if(e.deadT >= 1.4){
+        e.dead = false; e.deadT = 0; e.hp = e.maxHp;
+        g.rotation.set(0, e.yaw, 0);
+        g.position.set(e.x, e.y, e.z);
+        for(let i=0;i<e.parts.length;i++){
+          if(enemyParts.indexOf(e.parts[i]) < 0) enemyParts.push(e.parts[i]);
+        }
+        syncEnemyVisuals(e, 0.016);
+      }
+      return;
+    }
+    e.moving = false; e.speed = 0; e.backstep = false; e.torsoTwist = 0; e.state = 'patrol';
+    g.position.set(e.x, e.y, e.z); g.rotation.set(0, e.yaw, 0);
+    syncEnemyVisuals(e, dt);
+    return;
+  }
   if(e.dead){
     e.deadT+=dt; e.flashT=0;
     const k=Math.min(1,e.deadT/0.46);
@@ -5232,15 +5787,18 @@ function updEnemy(e,dt){
   e.losT-=dt;
   if(e.losT<=0){
     e.losT=0.2+Math.random()*0.12;
-    if(gameMode === 'armsrace'){
+    if(gameMode === 'range'){
+      updateRange(dt);
+    } else if(gameMode === 'armsrace'){
+      const maxSight = df.losDist * 1.65;
       let bestBot = null, bestD = (!P.dead && !(P.spawnProt > 0)) ? Math.hypot(P.x-e.x, P.z-e.z) : 1e9;
-      let hasAny = (bestD < df.losDist * 1.25 && hasLOS(e));
+      let hasAny = (bestD < maxSight && hasLOS(e));
       if(!hasAny) bestD = 1e9;
       for(let i=0;i<enemies.length;i++){
         const o = enemies[i];
         if(o===e || o.dead) continue;
         const od = Math.hypot(o.x-e.x, o.z-e.z);
-        if(od < bestD && od < df.losDist * 1.25 && hasLOSPoint(e, o.x, o.y+1.52, o.z)){
+        if(od < bestD && od < maxSight && hasLOSPoint(e, o.x, o.y+1.52, o.z)){
           bestD = od; bestBot = o; hasAny = true;
         }
       }
@@ -5267,7 +5825,7 @@ function updEnemy(e,dt){
   switch(e.state){
     case 'patrol':{
       if(!e.wp||Math.hypot(e.wp.x-e.x,e.wp.z-e.z)<1.2) e.wp=randomWP();
-      steer(e,e.wp.x,e.wp.z, (gameMode==='armsrace'?2.3:1.7)*df.spdMul,dt);
+      steer(e,e.wp.x,e.wp.z, (gameMode==='armsrace'?2.85:1.7)*df.spdMul,dt);
       if(e.moving) turnYawToward(e, Math.atan2(e.moveDx, e.moveDz), dt, 8.5);
       else faceToward(e, e.wp.x, e.wp.z, dt, 4);
       if(sees){ e.state='alert'; e.react=Math.max(0.12,(rand(0.50,0.88)-wv*0.04)*df.reactMul); e.lk.x=tx; e.lk.z=tz; e.alertT=0; }
@@ -5400,6 +5958,7 @@ function pickSafeArmsSpawn(forPlayer){
     const s = list[i];
     const sx = s[0], sy = s.length===2 ? 0 : s[1], sz = s.length===2 ? s[1] : s[2];
     if(blockedAt(sx, sz, 0.42, sy, 1.8)) continue;
+    if(Math.abs(groundAt(sx, sz, 0.35, sy) - sy) > 0.15) continue;
     let minD = 999;
     if(!forPlayer && !P.dead){
       minD = Math.min(minD, Math.hypot(P.x - sx, P.z - sz));
@@ -5411,8 +5970,10 @@ function pickSafeArmsSpawn(forPlayer){
     scored.push({x:sx, y:sy, z:sz, d:minD});
   }
   if(!scored.length) return {x:0, y:0, z:0};
+  const ring = scored.filter(c=>c.d >= 20 && c.d <= 72);
+  if(ring.length) return pick(ring);
   scored.sort((a,b)=>b.d - a.d);
-  const topN = scored.slice(0, Math.min(3, scored.length));
+  const topN = scored.slice(0, Math.min(4, scored.length));
   return pick(topN);
 }
 
@@ -5565,6 +6126,152 @@ function updateArmsRace(dt){
     }
   }
 }
+
+/* ============ 实弹训练靶场引擎（10M~50M 纸靶 / 倒伏钢靶 / 移动轨靶 / 战术假人 / 30秒计时计分） ============ */
+const RANGE_ALL_WEAPONS = ['nw9','mp9','m870','mk14','g19','rev357','g18c','knife','baton','axe'];
+const rangeStats = {hits:0, heads:0, dmg:0, drillOn:false, drillT:0, drillScore:0, drillHits:0, drillShots:0, lastTxt:''};
+
+function initRangeMode(){
+  Object.assign(rangeStats, {
+    hits:0, heads:0, dmg:0, drillOn:false, drillT:0, drillScore:0, drillHits:0, drillShots:0,
+    lastTxt:'实弹训练靶场就绪 · 10M~50M 纸靶 / 倒伏钢靶 / 移动轨靶 / 战术假人'
+  });
+  [[0, 12, '12M 假人'], [-11, -2, '26M 假人']].forEach(d=>{
+    const e = makeEnemy(d[0], 0, d[1], 1);
+    e.isDummy = true; e.yaw = 0; e.hp = 100; e.maxHp = 100; e.state = 'patrol';
+    e.group.position.set(e.x, e.y, e.z); e.group.rotation.set(0, 0, 0);
+    syncEnemyVisuals(e, 0.016);
+    enemies.push(e);
+  });
+  resetRangeTargets(true);
+}
+
+function resetRangeTargets(silent){
+  for(let i=0;i<rangeTargets.length;i++){
+    const rt = rangeTargets[i];
+    rt.down = false; rt.downT = 0; rt.fallAng = 0; rt.wobble = 0; rt.wobbleVel = 0;
+    if(rt.pivot) rt.pivot.rotation.set(0,0,0);
+  }
+  for(let i=0;i<enemies.length;i++){
+    const e = enemies[i];
+    if(!e.isDummy) continue;
+    e.dead = false; e.deadT = 0; e.hp = e.maxHp;
+    e.group.rotation.set(0, e.yaw, 0);
+    e.group.position.set(e.x, e.y, e.z);
+    for(let j=0;j<e.parts.length;j++){
+      if(enemyParts.indexOf(e.parts[j]) < 0) enemyParts.push(e.parts[j]);
+    }
+    syncEnemyVisuals(e, 0.016);
+  }
+  holes.forEach(h=>{ h.visible = false; });
+  const wep = curWeaponDef();
+  if(!wep.isMelee){
+    P.mag = wep.magSize; P.res = INIT_RESERVE; P.reload = 0;
+    if(P.slots[P.slot]){ P.slots[P.slot].mag = P.mag; P.slots[P.slot].res = P.res; }
+  }
+  if(!rangeStats.drillOn){
+    rangeStats.hits = 0; rangeStats.heads = 0; rangeStats.dmg = 0;
+    rangeStats.lastTxt = '靶标与弹孔已重置 · 弹药已补满';
+  }
+  if(!silent) sfxClick();
+}
+
+function startRangeDrill(){
+  if(gameMode !== 'range') return;
+  if(rangeStats.drillOn){
+    rangeStats.drillOn = false; rangeStats.drillT = 0;
+    rangeStats.lastTxt = '已结束 30 秒计分演练 · 得分 ' + rangeStats.drillScore;
+    sfxClick();
+    return;
+  }
+  rangeStats.drillOn = true; rangeStats.drillT = 30.0;
+  rangeStats.drillScore = 0; rangeStats.drillHits = 0; rangeStats.drillShots = 0;
+  resetRangeTargets(true);
+  sfxArmsUp();
+  showMsg('30秒实弹计分演练', '击中纸靶 / 倒伏钢靶 / 移动轨靶与假人累计得分！', 1800);
+}
+
+function cycleRangeWeapon(dir){
+  if(gameMode !== 'range' || P.dead) return;
+  const curId = curWeaponDef().id;
+  let idx = RANGE_ALL_WEAPONS.indexOf(curId);
+  if(idx < 0) idx = 0;
+  idx = (idx + (dir || 1) + RANGE_ALL_WEAPONS.length) % RANGE_ALL_WEAPONS.length;
+  const wid = RANGE_ALL_WEAPONS[idx];
+  const def = EFF_WEAPONS[wid] || WEAPONS[wid];
+  const sl = clamp(def.slot || 0, 0, 2);
+  P.slots[sl] = {id:wid, mag:def.isMelee?0:def.magSize, res:def.isMelee?0:INIT_RESERVE};
+  P.slot = -1;
+  equipSlot(sl, false);
+  lastSlotKey = '';
+  if(typeof syncTouchToggles === 'function') syncTouchToggles();
+  showMsg('靶场换装', def.name + ' · ' + def.modeTxt, 1300);
+}
+
+function hitRangeTarget(rt, zone, pt, distM, wep, isFirstPellet){
+  const isHead = (zone === 'head');
+  const isSteel = (zone === 'steel');
+  const dmg = isHead ? wep.headDmg : wep.dmg;
+  rangeStats.hits++;
+  if(isHead) rangeStats.heads++;
+  rangeStats.dmg += dmg;
+  if(isSteel){
+    if(!rt.down){ rt.down = true; rt.downT = 2.8; }
+    if(isFirstPellet) sfxSteelHit(distM);
+    spawnSparks(pt, 6, 0xffcc66, 2.8);
+  } else {
+    rt.wobbleVel = Math.min(12, (rt.wobbleVel || 0) + (wep.shotgun ? 4.2 : 7.8));
+    if(isFirstPellet) noiseBurst({dur:0.04,freq:1800,vol:0.18,wet:0.05});
+    spawnSparks(pt, 3, 0xe8d8b0, 1.8);
+  }
+  if(rangeStats.drillOn){
+    rangeStats.drillHits++;
+    rangeStats.drillScore += isHead ? 150 : ((isSteel || rt.type === 'moving') ? 100 : 65);
+  }
+  rangeStats.lastTxt = (isHead ? '爆头命中' : (isSteel ? '钢靶击倒' : '躯干命中')) +
+    ' [' + (rt.label || '标靶') + '] · ' + distM.toFixed(1) + 'm · 伤害 ' + dmg + ' · 累计命中 ' + rangeStats.hits;
+}
+
+function updateRange(dt){
+  for(let i=0;i<rangeTargets.length;i++){
+    const rt = rangeTargets[i];
+    if(rt.type === 'moving' && rt.root){
+      const mid = (rt.xMin + rt.xMax) * 0.5, amp = (rt.xMax - rt.xMin) * 0.5;
+      rt.x = mid + Math.sin(elapsed * rt.speed + rt.phase) * amp;
+      rt.root.position.x = rt.x;
+    }
+    if(rt.type === 'steel'){
+      if(rt.down){
+        rt.fallAng = lerp(rt.fallAng || 0, -Math.PI * 0.48, Math.min(1, dt * 18));
+        rt.downT -= dt;
+        if(rt.downT <= 0){ rt.down = false; sfxClick(); }
+      } else {
+        rt.fallAng = lerp(rt.fallAng || 0, 0, Math.min(1, dt * 10));
+      }
+      if(rt.pivot) rt.pivot.rotation.x = rt.fallAng;
+    } else if(rt.pivot){
+      const nv = (rt.wobbleVel || 0) + (-(rt.wobble || 0) * 140 - (rt.wobbleVel || 0) * 9.5) * dt;
+      rt.wobbleVel = nv;
+      rt.wobble = clamp((rt.wobble || 0) + nv * dt, -0.35, 0.35);
+      rt.pivot.rotation.x = rt.type === 'moving' ? rt.wobble : -rt.wobble;
+    }
+  }
+  if(rangeStats.drillOn){
+    rangeStats.drillT -= dt;
+    if(rangeStats.drillT <= 0){
+      rangeStats.drillOn = false; rangeStats.drillT = 0;
+      const bestPrev = (SETTINGS.records && SETTINGS.records.range && SETTINGS.records.range.bestScore) || 0;
+      if(rangeStats.drillScore > bestPrev){
+        SETTINGS.records.range = {bestScore: rangeStats.drillScore};
+        if(typeof saveSettings === 'function') saveSettings(true);
+      }
+      const bestNow = Math.max(bestPrev, rangeStats.drillScore);
+      sfxVictory();
+      rangeStats.lastTxt = '30秒演练结束 · 得分 ' + rangeStats.drillScore + ' · 最高纪录 ' + bestNow;
+      showMsg('演练结束 · 得分 ' + rangeStats.drillScore, '命中 ' + rangeStats.drillHits + ' 发 · 靶场最佳纪录 ' + bestNow, 3000);
+    }
+  }
+}
 function aliveCount(){
   let n = pendingSpawns.length;
   for(let i=0;i<enemies.length;i++) if(!enemies[i].dead) n++;
@@ -5691,7 +6398,9 @@ function hurtPlayer(d,sx,sz,attackerEnemy){
   P.recoilV+=0.02*(Math.random()-0.5)*3;
   if(P.hp<=0){
     P.hp=0;
-    if(gameMode === 'armsrace'){
+    if(gameMode === 'range'){
+      updateRange(dt);
+    } else if(gameMode === 'armsrace'){
       if(attackerEnemy && attackerEnemy.botSlot) onBotArmsKill(attackerEnemy, '你', false);
       if(!armsFinished) startPlayerArmsRespawn(attackerEnemy ? attackerEnemy.botName : '');
     } else {
@@ -5718,9 +6427,38 @@ function die(){
 }
 function fmtTime(s){ s=Math.floor(s); const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60; return [h,m,ss].map(v=>String(v).padStart(2,'0')).join(':'); }
 
+function cancelInspect(){
+  if(P.inspectT <= 0) return;
+  P.inspectT = 0; P.inspectStage = 0;
+  const ud = activeWeaponModel && activeWeaponModel.userData;
+  if(ud){
+    if(ud.leftHand && ud.leftHand.userData.bp){ ud.leftHand.position.copy(ud.leftHand.userData.bp); ud.leftHand.rotation.copy(ud.leftHand.userData.br); }
+    if(ud.rightHand && ud.rightHand.userData.bp){ ud.rightHand.position.copy(ud.rightHand.userData.bp); ud.rightHand.rotation.copy(ud.rightHand.userData.br); }
+    if(ud.cylGroup) ud.cylGroup.rotation.z = 0;
+    if(ud.cylSpinGroup) ud.cylSpinGroup.rotation.z = 0;
+    if(ud.magGroup) ud.magGroup.position.set(0,0,0);
+    if(ud.pumpMesh) ud.pumpMesh.position.z = 0;
+    if(ud.slideMesh && ud.slideBaseZ !== undefined) ud.slideMesh.position.z = ud.slideBaseZ;
+  }
+  if(typeof syncTouchToggles === 'function') syncTouchToggles();
+}
+
+function tryInspect(){
+  if(!playing || paused || P.dead || P.reload > 0 || P.switchT > 0) return;
+  if(P.inspectT > 0){ cancelInspect(); return; }
+  const wep = curWeaponDef();
+  P.adsToggle = false; TI.aim = false; mouseR = false;
+  P.inspectDur = wep.isMelee ? 2.4 : (wep.id === 'rev357' ? 3.5 : 3.6);
+  P.inspectT = P.inspectDur;
+  P.inspectStage = 0;
+  sfxInspect(wep.isMelee ? 'melee' : 'cloth');
+  if(typeof syncTouchToggles === 'function') syncTouchToggles();
+}
+
 function switchSlot(idx){
   if(gameMode === 'armsrace') return;
   if(P.dead || !playing || idx === P.slot || idx < 0 || idx > 2) return;
+  cancelInspect();
   equipSlot(idx, false);
   if(typeof syncTouchToggles === 'function') syncTouchToggles();
 }
@@ -5729,8 +6467,10 @@ function tryReload(){
   const wep = curWeaponDef();
   if(wep.isMelee) return;
   if(P.reload>0||P.switchT>0||P.mag>=wep.magSize||P.res<=0||P.dead) return;
+  cancelInspect();
   P.reload = wep.reloadTime;
   P.reloadDur = wep.reloadTime;
+  P.reloadTapStage = 0;
   P.adsToggle = false;
   TI.aim = false;
   if(typeof syncTouchToggles === 'function') syncTouchToggles();
@@ -5746,6 +6486,7 @@ function showHitMarker(crit){
 
 function meleeAttack(wep){
   if(P.fireCd>0||P.switchT>0||P.dead) return;
+  cancelInspect();
   P.fireCd = wep.fireCd;
   P.meleeSwing = 1.0;
   P.meleeDir = -P.meleeDir;
@@ -5754,7 +6495,7 @@ function meleeAttack(wep){
 
   camera.updateMatrixWorld();
   _v1.setFromMatrixPosition(camera.matrixWorld);
-  _v2.set(0,0,-1).transformDirection(camera.matrixWorld);
+  getPlayerAimDir(_v2, 0, 0);
 
   ray.set(_v1, _v2); ray.near = 0; ray.far = wep.range;
   const wallHits = ray.intersectObjects(solids, false);
@@ -5762,8 +6503,14 @@ function meleeAttack(wep){
 
   ray.far = wallDist;
   const eHits = ray.intersectObjects(enemyParts, false);
-  let targetE = null, hitHead = false;
-  if(eHits.length){
+  const rHits = (gameMode === 'range' && rangeTargetParts.length) ? ray.intersectObjects(rangeTargetParts, false) : [];
+  let targetE = null, hitHead = false, targetRt = null, rtZone = 'body', rtDist = wallDist;
+  if(rHits.length && (!eHits.length || rHits[0].distance < eHits[0].distance)){
+    targetRt = rHits[0].object.userData.rangeTarget;
+    rtZone = rHits[0].object.userData.zone || 'body';
+    rtDist = rHits[0].distance;
+    _v5.copy(rHits[0].point);
+  } else if(eHits.length){
     targetE = eHits[0].object.userData.enemy;
     hitHead = !!eHits[0].object.userData.head;
     _v5.copy(eHits[0].point);
@@ -5786,7 +6533,12 @@ function meleeAttack(wep){
     }
   }
 
-  if(targetE && !targetE.dead){
+  if(targetRt){
+    stats.hits++;
+    hitRangeTarget(targetRt, rtZone, _v5, rtDist, wep, true);
+    sfxHitMark(rtZone === 'head');
+    showHitMarker(rtZone === 'head');
+  } else if(targetE && !targetE.dead){
     stats.hits++;
     const camFwdX = -Math.sin(P.yaw), camFwdZ = -Math.cos(P.yaw);
     const eneFwdX = Math.sin(targetE.yaw), eneFwdZ = Math.cos(targetE.yaw);
@@ -5796,11 +6548,17 @@ function meleeAttack(wep){
     targetE.hp -= dmg;
     targetE.hitFlashT = 0.09;
     if(wep.stagger){ targetE.fireCd = Math.max(targetE.fireCd, wep.stagger); targetE.recoil = 0.85; }
+    if(targetE.isDummy){
+      const dM = Math.hypot(targetE.x - P.x, targetE.z - P.z);
+      rangeStats.hits++; if(crit) rangeStats.heads++; rangeStats.dmg += dmg;
+      if(rangeStats.drillOn){ rangeStats.drillHits++; rangeStats.drillScore += crit ? 150 : 75; }
+      rangeStats.lastTxt = (crit?'近战假人爆头':'近战假人躯干') + ' · ' + dM.toFixed(1) + 'm · 伤害 ' + dmg + ' · 剩余血量 ' + Math.max(0, Math.round(targetE.hp));
+    }
     spawnSparks(_v5, crit?11:7, 0x980b0e, 2.5);
     sfxMeleeHit(!!wep.blunt);
     sfxHitMark(crit);
     showHitMarker(crit);
-    if(targetE.state==='patrol'||targetE.state==='alert'){ targetE.state='combat'; targetE.react=0; targetE.lastSeen=0; }
+    if(!targetE.isDummy && (targetE.state==='patrol'||targetE.state==='alert')){ targetE.state='combat'; targetE.react=0; targetE.lastSeen=0; }
     if(targetE.hp<=0 && !targetE.dead) killEnemy(targetE, hitHead);
   } else if(wallHits.length && wallDist < wep.range * 0.88 && wallHits[0].face){
     _v4.copy(wallHits[0].face.normal).transformDirection(wallHits[0].object.matrixWorld);
@@ -5814,8 +6572,9 @@ function shoot(){
   if(wep.isMelee){ meleeAttack(wep); return; }
   if(!wep.auto && P.semiLatch) return;
   if(P.fireCd>0||P.reload>0||P.switchT>0||P.dead) return;
+  cancelInspect();
   if(P.mag<=0){
-    if(gameMode==='armsrace' && P.res<=0) P.res = INIT_RESERVE;
+    if((gameMode==='armsrace' || gameMode==='range') && P.res<=0) P.res = INIT_RESERVE;
     P.semiLatch=true; P.fireCd=0.24; sfxEmpty(); tryReload(); return;
   }
   if(!wep.auto) P.semiLatch = true;
@@ -5823,6 +6582,7 @@ function shoot(){
   P.mag--;
   if(P.slots[P.slot]) P.slots[P.slot].mag = P.mag;
   stats.shots++;
+  if(gameMode === 'range' && rangeStats.drillOn) rangeStats.drillShots++;
   P.fireCd = wep.fireCd;
   sfxWeaponFire(wep.sfx, !!wep.suppressed);
   muzzleT = wep.suppressed ? 0.025 : 0.052;
@@ -5857,29 +6617,44 @@ function shoot(){
 
   for(let p=0;p<pellets;p++){
     const sx=(Math.random()-0.5)*2*baseSpread, sy=(Math.random()-0.5)*2*baseSpread;
-    _v2.set(sx,sy,-1).normalize().transformDirection(camera.matrixWorld);
-    ray.set(_v1,_v2); ray.near=0; ray.far=180;
+    getPlayerAimDir(_v2, sx, sy);
+    ray.set(_v1,_v2); ray.near=0; ray.far=320;
 
     // 双阶段无分配射线检测：先测低模墙体代理盒，再在墙体距离内测敌人命中盒
     const sHits = ray.intersectObjects(solids, false);
     const sHit = sHits.length ? sHits[0] : null;
-    const maxDist = sHit ? sHit.distance : 180;
+    const maxDist = sHit ? sHit.distance : 320;
 
     ray.far = maxDist;
     const eHits = ray.intersectObjects(enemyParts, false);
+    const rHits = (gameMode === 'range' && rangeTargetParts.length) ? ray.intersectObjects(rangeTargetParts, false) : [];
     _v5.copy(_v1).addScaledVector(_v2, Math.min(60, maxDist));
 
-    if(eHits.length){
+    if(rHits.length && (!eHits.length || rHits[0].distance < eHits[0].distance)){
+      const rh = rHits[0];
+      _v5.copy(rh.point);
+      const udR = rh.object.userData;
+      const zone = udR.zone || 'body';
+      if(zone === 'head') anyHead = true;
+      anyHit = true;
+      hitRangeTarget(udR.rangeTarget, zone, rh.point, rh.distance, wep, p===0);
+    } else if(eHits.length){
       const h = eHits[0];
       _v5.copy(h.point);
       const ud = h.object.userData;
       const e = ud.enemy;
       const head = !!ud.head;
+      const dmg = head ? wep.headDmg : wep.dmg;
       anyHit = true; if(head) anyHead = true;
-      e.hp -= (head ? wep.headDmg : wep.dmg);
+      e.hp -= dmg;
       e.hitFlashT = 0.09;
+      if(e.isDummy){
+        rangeStats.hits++; if(head) rangeStats.heads++; rangeStats.dmg += dmg;
+        if(rangeStats.drillOn){ rangeStats.drillHits++; rangeStats.drillScore += head ? 150 : 75; }
+        rangeStats.lastTxt = (head ? '假人爆头' : '假人躯干') + ' · ' + h.distance.toFixed(1) + 'm · 伤害 ' + dmg + ' · 剩余血量 ' + Math.max(0, Math.round(e.hp));
+      }
       spawnSparks(h.point, head?8:5, 0x980b0e, 2.6);
-      if(e.state==='patrol'||e.state==='alert'){ e.state='combat'; e.react=0; e.lastSeen=0; }
+      if(!e.isDummy && (e.state==='patrol'||e.state==='alert')){ e.state='combat'; e.react=0; e.lastSeen=0; }
       if(e.hp<=0 && !e.dead) killEnemy(e, head);
     } else if(sHit && sHit.face){
       _v4.copy(sHit.face.normal).transformDirection(sHit.object.matrixWorld);
@@ -5906,6 +6681,12 @@ function shoot(){
   P.recoilH += (Math.random()-0.5)*kv*0.55;
   P.pitch = clamp(P.pitch + kv*0.36, -1.45, 1.45);
   P.yaw += (Math.random()-0.5)*kv*0.20;
+  const rk = (wep.shotgun ? 1.85 : (wep.id==='mk14'||wep.id==='rev357' ? 1.45 : 0.92)) * lerp(1.0, 0.58, aim);
+  P.gVelZ  = clamp((P.gVelZ||0) + 0.30 * rk, -0.5, 0.65);
+  P.gVelY  = clamp((P.gVelY||0) + 0.08 * rk, -0.4, 0.4);
+  P.gRVelX = clamp((P.gRVelX||0) + 1.35 * rk, -2.5, 2.8);
+  P.gRVelZ = clamp((P.gRVelZ||0) + (Math.random()-0.5)*1.4*rk, -2.5, 2.5);
+  P.gRVelY = clamp((P.gRVelY||0) + (Math.random()-0.5)*0.8*rk, -2.0, 2.0);
   if(P.mag===0) tryReload();
 }
 
@@ -5931,6 +6712,10 @@ addEventListener('keydown',e=>{
   else if(e.code==='Digit2') switchSlot(1);
   else if(e.code==='Digit3') switchSlot(2);
   else if(e.code==='KeyX') switchSlot(P.slot === 0 ? 1 : 0);
+  else if(e.code==='KeyI') tryInspect();
+  else if(e.code==='KeyG' && gameMode==='range') resetRangeTargets(false);
+  else if(e.code==='KeyT' && gameMode==='range') startRangeDrill();
+  else if(e.code==='KeyB' && gameMode==='range') cycleRangeWeapon(1);
   else if(e.code==='AltLeft' || e.code==='AltRight'){
     // iPad 妙控键盘 Option 键（按设置选择长按或点击开镜）
     e.preventDefault();
@@ -5988,6 +6773,36 @@ addEventListener('wheel',e=>{
 },{passive:true});
 addEventListener('contextmenu',e=>e.preventDefault());
 
+function applyPlayerLook(yawRight, pitchUp){
+  if(!playing || paused || P.dead) return;
+  const wep = curWeaponDef();
+  const leadK = 0.44 * (1 - P.aim);
+  const maxFX = 0.115 * (1 - P.aim), maxFY = 0.088 * (1 - P.aim);
+  const nfx = clamp((P.freeX || 0) + yawRight * leadK, -maxFX, maxFX);
+  const usedX = nfx - (P.freeX || 0);
+  P.freeX = nfx;
+  P.yaw -= (yawRight - usedX);
+
+  const nfy = clamp((P.freeY || 0) + pitchUp * leadK, -maxFY, maxFY);
+  const usedY = nfy - (P.freeY || 0);
+  P.freeY = nfy;
+  P.pitch = clamp(P.pitch + (pitchUp - usedY), -1.45, 1.45);
+
+  const massK = (wep.id==='mk14' || wep.id==='m870') ? 1.24 : (wep.slot===1 ? 0.74 : 1.0);
+  P.swayX = clamp(P.swayX + yawRight * 0.08, -0.05, 0.05);
+  P.swayY = clamp(P.swayY - pitchUp * 0.08, -0.05, 0.05);
+  P.gVelX = clamp((P.gVelX||0) - yawRight * 0.36 * massK, -0.50, 0.50);
+  P.gVelY = clamp((P.gVelY||0) - pitchUp * 0.32 * massK, -0.42, 0.42);
+  P.gRVelY = clamp((P.gRVelY||0) - yawRight * 1.25 * massK, -2.2, 2.2);
+  P.gRVelX = clamp((P.gRVelX||0) + pitchUp * 1.08 * massK, -1.9, 1.9);
+  P.gRVelZ = clamp((P.gRVelZ||0) - yawRight * 1.55 * massK, -2.6, 2.6);
+}
+
+function getPlayerAimDir(out, sx, sy){
+  const fk = 1 - P.aim * 0.88;
+  return out.set((sx||0) + (P.freeX||0)*fk, (sy||0) + (P.freeY||0)*fk, -1).normalize().transformDirection(camera.matrixWorld);
+}
+
 addEventListener('mousemove',e=>{
   if(SETTINGS.control==='touch') return;
   if(!playing||paused||P.dead){ lastMouseX = e.clientX; lastMouseY = e.clientY; return; }
@@ -6008,10 +6823,7 @@ addEventListener('mousemove',e=>{
   if(!mx && !my) return;
   const sens=0.0021*SETTINGS.mouseSens*lerp(1,SETTINGS.mouseAdsSens,P.aim);
   const iy=SETTINGS.invertY?-1:1;
-  P.yaw-=mx*sens; P.pitch-=my*sens*iy;
-  P.pitch=clamp(P.pitch,-1.45,1.45);
-  P.swayX=clamp(P.swayX+mx*0.00018*SETTINGS.mouseSens,-0.05,0.05);
-  P.swayY=clamp(P.swayY+my*0.00018*SETTINGS.mouseSens*iy,-0.05,0.05);
+  applyPlayerLook(mx * sens, -my * sens * iy);
 });
 document.addEventListener('pointerlockchange',()=>{
   if(SETTINGS.control==='touch') return;
@@ -6045,8 +6857,8 @@ function beginGame(save, opts){
   enemies.forEach(e=>scene.remove(e.group)); enemies.length=0; enemyParts.length=0;
   pendingSpawns.length=0;
 
-  const targetMode = (save && save.gameMode) || opts.mode || (HASH.mode === 'stage' ? 'stage' : (HASH.mode === 'armsrace' ? 'armsrace' : 'endless'));
-  const targetMap  = (save && save.mapId) || opts.mapId || (targetMode === 'stage' ? (SETTINGS.lastStageMap || 's1_killhouse') : (targetMode === 'armsrace' ? (SETTINGS.lastArmsMap || 'a1_dockyard') : (SETTINGS.lastEndlessMap || 'e1_warehouse')));
+  const targetMode = (save && save.gameMode) || opts.mode || (HASH.mode === 'stage' ? 'stage' : (HASH.mode === 'armsrace' ? 'armsrace' : (HASH.mode === 'range' ? 'range' : 'endless')));
+  const targetMap  = (save && save.mapId) || opts.mapId || (targetMode === 'stage' ? (SETTINGS.lastStageMap || 's1_killhouse') : (targetMode === 'armsrace' ? (SETTINGS.lastArmsMap || 'a1_dockyard') : (targetMode === 'range' ? 'r1_range' : (SETTINGS.lastEndlessMap || 'e1_warehouse'))));
   if(opts.difficulty && DIFFICULTIES[opts.difficulty]) SETTINGS.difficulty = opts.difficulty;
   loadMap(targetMap);
 
@@ -6060,6 +6872,8 @@ function beginGame(save, opts){
     x:st.x, y:st.y||0, z:st.z, vy:0, vx:0, vz:0, yaw:st.yaw||0, pitch:0, hp:100, onGround:true, crouch:0, lean:0,
     reload:0,fireCd:0,aim:0,aimProg:0,aimWasHeld:false,sinceHurt:999,breathT:0,
     sprintShake:0,hitShake:0,landShake:0,wasOnGround:true,prevVy:0,flinchP:0,flinchY:0,flinchR:0,
+    freeX:0,freeY:0,wallTuck:0,gPosX:0,gPosY:0,gPosZ:0,gVelX:0,gVelY:0,gVelZ:0,gRotX:0,gRotY:0,gRotZ:0,gRVelX:0,gRVelY:0,gRVelZ:0,reloadTapStage:0,
+    inspectT:0,inspectDur:3.6,inspectStage:0,
     kick:0,bloom:0,recoilV:0,recoilH:0,dead:false,deadT:0,hurt:0,camY:1.65,
     switchT:0,meleeSwing:0,pumpT:0,slideKick:0,adsToggle:false,semiLatch:false,
     armsKills:0, deaths:0, respawnT:0, spawnProt:0
@@ -6068,6 +6882,7 @@ function beginGame(save, opts){
   if($('hpregen')) $('hpregen').style.display='none';
   if($('objBar')) $('objBar').style.display='none';
   if($('objMarker')) $('objMarker').style.display='none';
+  if($('rangeBar')) $('rangeBar').style.display = (gameMode === 'range') ? 'flex' : 'none';
   initLoadoutSlots();
   Object.assign(stats,{shots:0,hits:0,kills:0,heads:0,wave:0,time:0});
   Object.assign(TI,{mx:0,my:0,fire:false,aim:false,sprint:false,crouch:false,leanL:false,leanR:false,jumpReq:false});
@@ -6079,14 +6894,16 @@ function beginGame(save, opts){
   if(gameMode === 'armsrace' && !save){
     initArmsRace(null);
     equipArmsWeapon(0, true);
+  } else if(gameMode === 'range'){
+    initRangeMode();
   }
   if(save && typeof applySaveData === 'function'){
     applySaveData(save);
   } else {
     const mp = MAPS[currentMapId], df = curDiff();
     showMsg(
-      gameMode==='stage' ? ('关卡行动 · ' + mp.name) : (gameMode==='armsrace' ? ('个人军备竞赛 · ' + mp.name) : ('无尽生存 · ' + mp.name)),
-      gameMode==='armsrace' ? ('10人混战 · 每杀1人换1把枪 · 先杀10人胜（' + df.name + '）') : ('难度：' + df.name + ' · 每把枪配发 200 发备弹'),
+      gameMode==='stage' ? ('关卡行动 · ' + mp.name) : (gameMode==='armsrace' ? ('个人军备竞赛 · ' + mp.name) : (gameMode==='range' ? ('战术实弹靶场 · ' + mp.name) : ('无尽生存 · ' + mp.name))),
+      gameMode==='armsrace' ? ('10人混战 · 每杀1人换1把枪 · 先杀10人胜（' + df.name + '）') : (gameMode==='range' ? '无限备弹 · 按 [I] 检视武器 · [B] 换枪 · [T] 30秒计分 · [G] 重置靶标' : ('难度：' + df.name + ' · 每把枪配发 200 发备弹')),
       2600
     );
   }
@@ -6143,7 +6960,11 @@ function updatePlayer(dt){
   moveBody(P,P.vx*dt,P.vz*dt,R_PLAYER,h);
   stepVertical(P,dt,R_PLAYER);
   if(P.onGround && !P.wasOnGround){
-    P.landShake = Math.max(P.landShake || 0, clamp(Math.abs(P.prevVy || 0) / 8.0, 0.22, 1.0));
+    const landAmt = clamp(Math.abs(P.prevVy || 0) / 8.0, 0.22, 1.0);
+    P.landShake = Math.max(P.landShake || 0, landAmt);
+    P.gVelY  = clamp((P.gVelY||0) - landAmt * 0.34, -0.5, 0.5);
+    P.gRVelX = clamp((P.gRVelX||0) - landAmt * 1.15, -2.2, 2.2);
+    P.gRVelZ = clamp((P.gRVelZ||0) - landAmt * 0.65, -2.0, 2.0);
   }
   P.wasOnGround = P.onGround;
   P.prevVy = P.vy;
@@ -6177,6 +6998,7 @@ function updatePlayer(dt){
     if(P.reload<=0){
       const need=wep.magSize-P.mag, take=Math.min(need,P.res);
       P.mag+=take; P.res-=take;
+      if(gameMode === 'range') P.res = INIT_RESERVE;
       if(P.slots[P.slot]){ P.slots[P.slot].mag=P.mag; P.slots[P.slot].res=P.res; }
     }
   }
@@ -6245,8 +7067,38 @@ function updatePlayer(dt){
   const targetFov = lerp(BASE_FOV, wep.isMelee ? BASE_FOV : (wep.adsFov || AIM_FOV), P.aim) + (spK*5.5);
   if(Math.abs(camera.fov-targetFov)>0.01){ camera.fov=lerp(camera.fov,targetFov,Math.min(1,dt*20)); camera.updateProjectionMatrix(); }
 
-  // 当前武器第一人称模型动态部件（弹匣抽插、左轮摆轮、套筒后坐空仓挂机、霰弹护木泵动、近战挥砍轨迹）
+  // 第一人称执法记录仪持枪动力学：二阶弹簧惯性 + 分离式自由瞄准 + 近墙自动收枪 + 四段式换弹手部动画
   P.swayX=lerp(P.swayX,0,Math.min(1,dt*8)); P.swayY=lerp(P.swayY,0,Math.min(1,dt*8));
+  const maxFX = 0.115 * (1 - P.aim), maxFY = 0.088 * (1 - P.aim);
+  const freeRelax = Math.min(1, dt * (0.45 + walkK * 1.35 + spK * 2.5));
+  P.freeX = clamp(lerp(P.freeX || 0, 0, freeRelax), -maxFX, maxFX);
+  P.freeY = clamp(lerp(P.freeY || 0, 0, freeRelax), -maxFY, maxFY);
+
+  const stiff = 132, damp = 16.2;
+  const tPosX = -s * 0.014, tPosY = clamp(-P.vy * 0.0042, -0.026, 0.026), tPosZ = f * 0.009;
+  const tRotX = clamp(-P.vy * 0.020, -0.12, 0.12), tRotY = -s * 0.028, tRotZ = -s * 0.088;
+  const stepSpring = (pKey, vKey, tgt)=>{
+    const p = P[pKey] || 0, v = P[vKey] || 0;
+    const nv = v + ((tgt - p) * stiff - v * damp) * dt;
+    P[vKey] = nv;
+    P[pKey] = p + nv * dt;
+  };
+  stepSpring('gPosX','gVelX',tPosX); stepSpring('gPosY','gVelY',tPosY); stepSpring('gPosZ','gVelZ',tPosZ);
+  stepSpring('gRotX','gRVelX',tRotX); stepSpring('gRotY','gRVelY',tRotY); stepSpring('gRotZ','gRVelZ',tRotZ);
+
+  let targetTuck = 0;
+  if(!wep.isMelee){
+    camera.updateMatrixWorld(true);
+    _v2.set(0,0,-1).transformDirection(camera.matrixWorld);
+    const maxLen = wep.slot === 1 ? 0.68 : 1.02;
+    ray.set(camera.position, _v2); ray.near = 0.06; ray.far = maxLen;
+    const wHits = ray.intersectObjects(solids, false);
+    if(wHits.length){
+      targetTuck = clamp((maxLen - wHits[0].distance) / Math.max(0.22, maxLen - 0.34), 0, 1);
+    }
+  }
+  P.wallTuck = lerp(P.wallTuck || 0, targetTuck, Math.min(1, dt * 13));
+
   const ud = activeWeaponModel ? activeWeaponModel.userData : null;
   const rDur = P.reloadDur || 2.0;
   const rProg = P.reload>0 ? clamp(1-P.reload/rDur,0,1) : 0;
@@ -6271,7 +7123,8 @@ function updatePlayer(dt){
     if(ud.slideMesh){
       if(ud.slideBaseZ === undefined) ud.slideBaseZ = ud.slideMesh.position.z;
       const lockBack = (!wep.isMelee && wep.slot===1 && wep.id!=='rev357' && P.mag===0 && P.reload<=0) ? 0.028 : 0;
-      ud.slideMesh.position.z = ud.slideBaseZ + Math.max(lockBack, P.slideKick*0.032);
+      const rackZ = (P.reload > 0 && rProg > 0.78 && rProg < 0.93) ? Math.sin((rProg-0.78)/0.15*Math.PI) * 0.042 : 0;
+      ud.slideMesh.position.z = ud.slideBaseZ + Math.max(lockBack, P.slideKick*0.032, rackZ);
     }
     if(ud.pumpMesh){
       let pumpOff = 0;
@@ -6280,27 +7133,166 @@ function updatePlayer(dt){
       }
       ud.pumpMesh.position.z = pumpOff;
     }
+    if(ud.leftHand && ud.leftHand.userData.bp){
+      const lh = ud.leftHand, bp = lh.userData.bp, br = lh.userData.br;
+      if(P.reload > 0){
+        let ox = 0, oy = 0, oz = 0, rrx = 0, rry = 0, rrz = 0;
+        if(rProg < 0.22){
+          const k = rProg / 0.22;
+          ox = lerp(0, 0.024, k); oy = lerp(0, -0.055, k); oz = lerp(0, 0.145, k); rrx = lerp(0, -0.35, k);
+        } else if(rProg < 0.50){
+          const k = (rProg - 0.22) / 0.28;
+          ox = lerp(0.024, 0.055, k); oy = lerp(-0.055, -0.185, k); oz = lerp(0.145, 0.185, k); rrx = -0.35; rrz = lerp(0, 0.25, k);
+        } else if(rProg < 0.76){
+          const k = (rProg - 0.50) / 0.26;
+          ox = lerp(0.055, 0.015, k); oy = lerp(-0.185, -0.045, k); oz = lerp(0.185, 0.135, k); rrx = lerp(-0.35, -0.12, k); rrz = lerp(0.25, 0, k);
+          if(rProg >= 0.64 && P.reloadTapStage < 1){ P.reloadTapStage = 1; P.gVelY += 0.12; P.gRVelX += 0.55; }
+        } else if(rProg < 0.92){
+          const k = Math.sin((rProg - 0.76) / 0.16 * Math.PI);
+          ox = lerp(0.015, -0.010, k); oy = lerp(-0.045, 0.036, k); oz = lerp(0.135, 0.185 + k*0.065, k); rry = k * 0.35;
+          if(rProg >= 0.82 && P.reloadTapStage < 2){ P.reloadTapStage = 2; P.gVelZ += 0.11; P.gRVelZ -= 0.75; }
+        } else {
+          const k = (rProg - 0.92) / 0.08;
+          ox = lerp(0.012, 0, k); oy = lerp(-0.025, 0, k); oz = lerp(0.11, 0, k);
+        }
+        lh.position.set(bp.x + ox, bp.y + oy, bp.z + oz);
+        lh.rotation.set(br.x + rrx, br.y + rry, br.z + rrz);
+      } else {
+        lh.position.copy(bp);
+        lh.rotation.copy(br);
+      }
+    }
   }
 
-  const hip = (ud && ud.hip) ? ud.hip : [0.19,-0.19,-0.37];
+  const hip = (ud && ud.hip) ? ud.hip : [0.165,-0.175,-0.355];
   const aimY = ud ? -ud.opticY : -0.090;
   const aimZ = ud ? ud.aimZ : -0.24;
   let gx=lerp(hip[0],0,P.aim), gy=lerp(hip[1],aimY,P.aim), gz=lerp(hip[2],aimZ,P.aim);
   const swDrop = P.switchT > 0 ? Math.sin((P.switchT/0.22)*Math.PI*0.5) : 0;
   const msSin = P.meleeSwing > 0 ? Math.sin((1-P.meleeSwing)*Math.PI) : 0;
 
-  gx += bobX*0.65*(1-P.aim*0.75) + P.swayX*0.75 - msSin*0.18*P.meleeDir - adsArc*0.010;
-  gy += bobY*0.75*(1-P.aim*0.75) - P.swayY*0.75 - rl*0.12 - swDrop*0.24 - msSin*(wep.heavy?0.10:0.04) - adsArc*0.016;
-  gz += P.kick*0.011 - msSin*0.15;
+  const fk = 1 - P.aim * 0.88;
+  const spAmp = lerp(1, 0.26, P.aim);
+  const fig8X = Math.sin(P.bob) * (0.012 + 0.016*spK) * walkK * (1 - P.aim*0.78);
+  const fig8Y = Math.abs(Math.cos(P.bob)) * (-0.014 - 0.018*spK) * walkK * (1 - P.aim*0.78);
+  const wristBreathX = Math.sin(tShk * 1.45 + 0.5) * (0.0022 + injK * 0.004) * aimSteady;
+  const wristBreathY = Math.cos(tShk * 2.15) * (0.0032 + injK * 0.0055) * aimSteady;
+  const cantRoll = wep.isMelee ? -0.10 : (wep.slot === 1 ? -0.34 : -0.24);
+  const baseYaw  = wep.isMelee ?  0.04 : (wep.slot === 1 ?  0.056 :  0.042);
+  const basePitch= wep.isMelee ?  0.00 : (wep.slot === 1 ?  0.026 :  0.018);
+
+  gx += bobX*0.48*(1-P.aim*0.78) + fig8X + P.swayX*0.45 + (P.freeX||0)*0.12*fk + P.gPosX*spAmp + wristBreathX - msSin*0.18*P.meleeDir - adsArc*0.012;
+  gy += bobY*0.52*(1-P.aim*0.78) + fig8Y - P.swayY*0.45 + (P.freeY||0)*0.095*fk + P.gPosY*spAmp + wristBreathY - rl*0.075 - swDrop*0.24 - msSin*(wep.heavy?0.10:0.04) - adsArc*0.018;
+  gz += P.kick*0.012 + P.gPosZ*spAmp - msSin*0.15;
+
   const sprintK = (sprint && !wep.isMelee) ? 1 : 0;
-  gun.userData.sp = lerp(gun.userData.sp||0, sprintK, Math.min(1,dt*9));
-  gx += -0.08*gun.userData.sp; gy += -0.04*gun.userData.sp;
-  gun.position.set(gx,gy,gz);
-  gun.rotation.set(
-    P.recoilV*2.6 + rl*0.62 - P.swayY*0.45 - swDrop*0.5 - msSin*(wep.heavy?1.05:0.72),
-    gun.userData.sp*0.68 - P.swayX*0.55 + msSin*0.65*P.meleeDir,
-    rl*0.46 + P.lean*-0.04*(1-P.aim) + msSin*0.35*P.meleeDir + adsArc*0.14
-  );
+  gun.userData.sp = lerp(gun.userData.sp||0, sprintK, Math.min(1,dt*10));
+  const spCarry = gun.userData.sp;
+  const spSwing = Math.sin(P.bob) * spCarry;
+  if(wep.slot === 1){
+    gx += -0.045 * spCarry;
+    gy += -0.025 * spCarry + Math.abs(spSwing) * 0.012;
+    gz +=  0.065 * spCarry;
+  } else {
+    gx += -0.105 * spCarry + spSwing * 0.022;
+    gy += -0.055 * spCarry + Math.abs(spSwing) * 0.015;
+    gz +=  0.040 * spCarry;
+  }
+
+  const wt = P.wallTuck || 0;
+  if(wt > 0.001){
+    gx += -0.030 * wt;
+    gy += -0.060 * wt;
+    gz +=  0.145 * wt;
+  }
+
+  const rlCant = P.reload > 0 ? Math.sin(Math.PI * clamp(rProg*1.1, 0, 1)) : 0;
+
+  // 全模式 3D 枪械检视动作编排（步枪/冲锋枪拉机柄验膛+弹匣检视、霰弹半泵、手枪滑套验膛、左轮甩轮旋转、近战翻转）
+  let igx=0, igy=0, igz=0, irx=0, iry=0, irz=0;
+  if(P.inspectT > 0){
+    if(wantAim || sprint || mouseL || TI.fire || P.reload > 0 || P.switchT > 0){
+      cancelInspect();
+    } else {
+      P.inspectT = Math.max(0, P.inspectT - dt);
+      if(P.inspectT <= 0){
+        cancelInspect();
+      } else {
+        const iDur = P.inspectDur || 3.6;
+        const ip = clamp(1 - P.inspectT / iDur, 0, 1);
+        const env = ip < 0.14 ? (ip/0.14)*(ip/0.14)*(3 - 2*(ip/0.14)) : (ip > 0.84 ? Math.pow(1 - (ip-0.84)/0.16, 2) : 1);
+        if(wep.isMelee){
+          igx = -0.055 * env; igy = 0.045 * env; igz = 0.03 * env;
+          irx = 0.25 * env + Math.sin(ip * Math.PI * 2) * 0.28;
+          iry = 0.65 * env + Math.sin(ip * Math.PI * 3) * 0.35;
+          irz = 0.45 * env + Math.cos(ip * Math.PI * 2) * 0.22;
+          if(ip >= 0.45 && P.inspectStage < 1){ P.inspectStage = 1; sfxInspect('melee'); }
+        } else if(wep.id === 'rev357'){
+          const swingOut = ip > 0.18 && ip < 0.78 ? Math.sin(clamp((ip-0.18)/0.60,0,1)*Math.PI) : 0;
+          const spinAmt = ip > 0.24 && ip < 0.74 ? Math.pow((ip-0.24)/0.50, 0.75) * Math.PI * 4.2 : (ip >= 0.74 ? Math.PI * 4.2 : 0);
+          igx = -0.075 * env; igy = 0.052 * env; igz = 0.055 * env;
+          iry = 0.78 * env + Math.sin(ip * Math.PI * 2) * 0.16;
+          irx = 0.22 * env + Math.sin(ip * Math.PI * 3) * 0.08;
+          irz = -0.58 * env + Math.sin(clamp((ip-0.74)/0.12,0,1)*Math.PI) * 0.28;
+          if(ud && ud.cylGroup) ud.cylGroup.rotation.z = clamp(swingOut * 1.15, 0, 1.02);
+          if(ud && ud.cylSpinGroup) ud.cylSpinGroup.rotation.z = spinAmt;
+          if(ud && ud.leftHand && ud.leftHand.userData.bp){
+            const lh = ud.leftHand, bp = lh.userData.bp, br = lh.userData.br;
+            lh.position.set(bp.x - 0.04*swingOut, bp.y + 0.055*swingOut, bp.z - 0.03*swingOut);
+            lh.rotation.set(br.x - 0.25*swingOut, br.y + 0.35*swingOut, br.z);
+          }
+          if(ip >= 0.22 && P.inspectStage < 1){ P.inspectStage = 1; sfxInspect('cylOpen'); }
+          if(ip >= 0.78 && P.inspectStage < 2){ P.inspectStage = 2; sfxInspect('cylClose'); P.gRVelZ += 1.25; P.gVelX -= 0.08; }
+        } else if(wep.slot === 1){
+          const sidePhase = Math.sin(ip * Math.PI * 2);
+          const pressChk = (ip > 0.42 && ip < 0.72) ? Math.sin((ip-0.42)/0.30*Math.PI) : 0;
+          igx = -0.068 * env; igy = 0.048 * env; igz = 0.045 * env;
+          iry = 0.62 * env + sidePhase * 0.56;
+          irx = 0.16 * env + pressChk * 0.14;
+          irz = -0.45 * env + sidePhase * 0.22;
+          if(ud && ud.slideMesh && ud.slideBaseZ !== undefined){
+            ud.slideMesh.position.z = ud.slideBaseZ + pressChk * 0.022;
+          }
+          if(ud && ud.leftHand && ud.leftHand.userData.bp){
+            const lh = ud.leftHand, bp = lh.userData.bp, br = lh.userData.br;
+            lh.position.set(bp.x, bp.y + 0.065*pressChk, bp.z - 0.12*pressChk + pressChk*0.022);
+            lh.rotation.set(br.x - 0.3*pressChk, br.y, br.z);
+          }
+          if(ip >= 0.44 && P.inspectStage < 1){ P.inspectStage = 1; sfxInspect('bolt'); }
+          if(ip >= 0.69 && P.inspectStage < 2){ P.inspectStage = 2; sfxInspect('boltClose'); }
+        } else {
+          // 步枪 / 冲锋枪 / 霰弹枪 / 射手步枪：双面侧倾检视 + 拉机柄(护木)验膛 + 弹匣确认
+          const flip = Math.sin(clamp((ip-0.15)/0.68,0,1) * Math.PI * 2);
+          const pressChk = (ip > 0.44 && ip < 0.74) ? Math.sin((ip-0.44)/0.30*Math.PI) : 0;
+          igx = -0.095 * env; igy = 0.056 * env; igz = 0.050 * env;
+          iry = 0.74 * env + flip * 0.24;
+          irx = 0.18 * env + Math.sin(ip * Math.PI) * 0.12;
+          irz = -0.52 * env + flip * 0.46;
+          if(ud){
+            if(ud.pumpMesh && wep.shotgun){
+              ud.pumpMesh.position.z = pressChk * 0.052;
+            } else if(ud.slideMesh && ud.slideBaseZ !== undefined){
+              ud.slideMesh.position.z = ud.slideBaseZ + pressChk * 0.036;
+            }
+            if(ud.leftHand && ud.leftHand.userData.bp){
+              const lh = ud.leftHand, bp = lh.userData.bp, br = lh.userData.br;
+              const reach = pressChk;
+              lh.position.set(bp.x + 0.02*reach, bp.y + 0.045*reach, bp.z + (wep.shotgun ? 0.052*reach : 0.17*reach));
+              lh.rotation.set(br.x - 0.18*reach, br.y + 0.22*reach, br.z);
+            }
+          }
+          if(ip >= 0.46 && P.inspectStage < 1){ P.inspectStage = 1; sfxInspect('bolt'); }
+          if(ip >= 0.71 && P.inspectStage < 2){ P.inspectStage = 2; sfxInspect('boltClose'); P.gVelZ += 0.06; }
+        }
+      }
+    }
+  }
+
+  const rx = lerp(basePitch, 0, P.aim) + P.recoilV*2.4 + (P.freeY||0)*fk + P.gRotX*spAmp + wristBreathY*1.6 + rlCant*0.32 + (wep.slot===1?0.36:-0.16)*spCarry - wt*0.42 - swDrop*0.5 - msSin*(wep.heavy?1.05:0.72) + irx;
+  const ry = lerp(baseYaw,   0, P.aim) - (P.freeX||0)*fk + P.gRotY*spAmp - wristBreathX*1.5 + rlCant*0.28 + (wep.slot===1?0.12:0.76)*spCarry + spSwing*0.09 + wt*0.48 + msSin*0.65*P.meleeDir + iry;
+  const rz = lerp(cantRoll,  0, P.aim) - (P.freeX||0)*0.42*fk + P.gRotZ*spAmp + P.lean*-0.05*(1-P.aim) + rlCant*0.52 + spCarry*0.28 + wt*0.36 + adsArc*0.14 + msSin*0.35*P.meleeDir + irz;
+  gun.position.set(gx + igx, gy + igy, gz + igz);
+  gun.rotation.set(rx,ry,rz);
 
   muzzleT-=dt; const mo=(muzzleT>0 && !wep.isMelee)?1:0;
   muzzleSprite.material.opacity = mo * (wep.suppressed?0.45:1);
@@ -6330,7 +7322,9 @@ function updateHUD(){
   const sKey = gameMode + '_' + P.slot + '_' + P.slots[0].id + '_' + P.slots[1].id + '_' + P.slots[2].id + '_' + (P.armsKills||0) + '_' + wep.modeTxt + '_' + wep.magSize;
   if(sKey !== lastSlotKey){
     lastSlotKey = sKey;
-    if(gameMode === 'armsrace'){
+    if(gameMode === 'range'){
+      updateRange(dt);
+    } else if(gameMode === 'armsrace'){
       const tier = Math.min(9, P.armsKills || 0);
       $('ws0').textContent = '[' + (tier+1) + '/10] ' + wep.short;
       $('ws0').classList.add('on');
@@ -6361,11 +7355,26 @@ function updateHUD(){
   const mp = MAPS[currentMapId] || MAPS.e1_warehouse;
   const df = curDiff();
   if($('diffHud') && $('diffHud').textContent !== df.name) $('diffHud').textContent = df.name;
-  const mHudTxt = (gameMode==='stage' ? '关卡 · ' : (gameMode==='armsrace' ? '军备竞赛 · ' : '无尽 · ')) + mp.short;
+  const mHudTxt = (gameMode==='stage' ? '关卡 · ' : (gameMode==='armsrace' ? '军备竞赛 · ' : (gameMode==='range' ? '训练靶场 · ' : '无尽 · '))) + mp.short;
   if($('modeHud') && $('modeHud').textContent !== mHudTxt) $('modeHud').textContent = mHudTxt;
 
   const al = aliveCount();
-  if(gameMode === 'armsrace'){
+  if(gameMode === 'range'){
+    if($('waveLbl')) $('waveLbl').textContent = '命中';
+    if($('waveUnit')) $('waveUnit').textContent = '发';
+    if($('waveN')) $('waveN').textContent = rangeStats.hits;
+    if($('leftLbl')) $('leftLbl').textContent = '爆头';
+    if($('left')) $('left').textContent = rangeStats.heads;
+    if($('objBar')) $('objBar').style.display = 'none';
+    if($('objMarker')) $('objMarker').style.display = 'none';
+    const rLast = $('rngLast');
+    if(rLast){
+      rLast.textContent = rangeStats.drillOn
+        ? ('⏱ 计时演练 ' + rangeStats.drillT.toFixed(1) + 's · 得分 ' + rangeStats.drillScore + ' · 命中 ' + rangeStats.drillHits)
+        : (rangeStats.lastTxt || '实弹训练靶场就绪');
+    }
+    if($('rngDrillBtn')) $('rngDrillBtn').classList.toggle('on', !!rangeStats.drillOn);
+  } else if(gameMode === 'armsrace'){
     let topBot = null;
     for(let i=0;i<armsBots.length;i++){
       if(!topBot || armsBots[i].kills > topBot.kills) topBot = armsBots[i];
@@ -6420,6 +7429,14 @@ function updateHUD(){
     if($('objMarker')) $('objMarker').style.display = 'none';
   }
   $('cross').style.opacity = (1 - P.aim).toFixed(2);
+  const fkHud = 1 - P.aim * 0.88;
+  const thHud = Math.max(0.2, Math.tan(camera.fov * Math.PI / 360));
+  const aspHud = Math.max(0.5, innerWidth / Math.max(1, innerHeight));
+  const cxPx = clamp(((P.freeX||0) * fkHud / (thHud * aspHud)) * 0.625 * innerWidth * 0.5, -160, 160);
+  const cyPx = clamp((-(P.freeY||0) * fkHud / thHud) * 0.625 * innerHeight * 0.5, -120, 120);
+  const cTr = `translate(${cxPx.toFixed(1)}px, ${cyPx.toFixed(1)}px)`;
+  $('cross').style.transform = cTr;
+  $('hit').style.transform = cTr;
   const low = P.hp<30 ? (0.5+0.5*Math.sin(elapsed*6))*(1-P.hp/30) : 0;
   $('lowhp').style.opacity = low.toFixed(2);
   $('flash').style.opacity = (P.hurt*0.8).toFixed(2);
@@ -6429,6 +7446,72 @@ function updateHUD(){
     lastLockHint = showHint;
     $('lockHint').style.display = showHint ? 'block' : 'none';
   }
+}
+
+// 执法记录仪实时人脸脱敏马赛克（3×3 严格面部区域遮挡检测 + 远距像素阈值淡出，穿墙不透视）
+const _fmCamPos = new THREE.Vector3(), _fmCamFwd = new THREE.Vector3();
+const _fmPt = new THREE.Vector3(), _fmDir = new THREE.Vector3(), _fmHeadFwd = new THREE.Vector3();
+const _fmCands = [];
+const _fmXs = [-0.044, 0, 0.044], _fmYs = [0.052, 0.093, 0.132];
+function updateFaceMosaics(){
+  const boxes = bodycamPass.uniforms.faceBoxes.value;
+  if(!playing || gunsmithOpen){
+    for(let i=0;i<10;i++) boxes[i].set(-2,-2,-3,-3);
+    return;
+  }
+  camera.updateMatrixWorld(true);
+  _fmCamPos.setFromMatrixPosition(camera.matrixWorld);
+  _fmCamFwd.set(0,0,-1).transformDirection(camera.matrixWorld);
+  const tanHalf = Math.tan(camera.fov * Math.PI / 360);
+  const asp = Math.max(0.5, camera.aspect || 1);
+  const maxDist = 21.5 * (1.15 / Math.max(0.22, tanHalf));
+  _fmCands.length = 0;
+  for(let i=0;i<enemies.length;i++){
+    const e = enemies[i];
+    if(!e.headAnchor || (e.dead && e.deadT > 8)) continue;
+    _fmPt.set(0, 0.093, 0.088).applyMatrix4(e.headAnchor.matrixWorld);
+    _fmDir.copy(_fmPt).sub(_fmCamPos);
+    const dist = _fmDir.length();
+    if(dist < 0.18 || dist > maxDist) continue;
+    _fmDir.divideScalar(dist);
+    if(_fmDir.dot(_fmCamFwd) < 0.05) continue;
+    _fmHeadFwd.set(0,0,1).transformDirection(e.headAnchor.matrixWorld);
+    if(_fmHeadFwd.dot(_fmDir) > 0.22) continue;
+    _fmCands.push({e, dist});
+  }
+  if(_fmCands.length > 1) _fmCands.sort((a,b)=>a.dist - b.dist);
+  const effH = clamp(innerHeight || 720, 720, 1080);
+  let slot = 0;
+  for(let c=0;c<_fmCands.length && slot<10;c++){
+    const cand = _fmCands[c];
+    const ha = cand.e.headAnchor;
+    let uMin = 2, uMax = -1, vMin = 2, vMax = -1, vis = 0;
+    for(let xi=0;xi<3;xi++){
+      const lx = _fmXs[xi], lz = lx === 0 ? 0.106 : 0.084;
+      for(let yi=0;yi<3;yi++){
+        _fmPt.set(lx, _fmYs[yi], lz).applyMatrix4(ha.matrixWorld);
+        _fmDir.copy(_fmPt).sub(_fmCamPos);
+        const pd = _fmDir.length();
+        if(pd <= 0.08) continue;
+        _fmDir.divideScalar(pd);
+        ray.set(_fmCamPos, _fmDir); ray.near = 0.05; ray.far = Math.max(0.06, pd - 0.08);
+        if(ray.intersectObjects(solids, false).length > 0) continue;
+        _fmPt.project(camera);
+        const u = _fmPt.x * 0.5 + 0.5, v = _fmPt.y * 0.5 + 0.5;
+        if(u < uMin) uMin = u; if(u > uMax) uMax = u;
+        if(v < vMin) vMin = v; if(v > vMax) vMax = v;
+        vis++;
+      }
+    }
+    if(vis > 0 && uMax > 0 && uMin < 1 && vMax > 0 && vMin < 1){
+      const padY = 0.009 / (cand.dist * tanHalf);
+      const padX = padY / asp;
+      if(((vMax - vMin) + 2 * padY) * effH >= 2.3){
+        boxes[slot++].set(uMin - padX, vMin - padY, uMax + padX, vMax + padY);
+      }
+    }
+  }
+  while(slot < 10) boxes[slot++].set(-2,-2,-3,-3);
 }
 
 let _stFrames = 0;
@@ -6455,7 +7538,9 @@ function frame(){
       camera.rotation.x=lerp(camera.rotation.x,-0.3,Math.min(1,dt*2));
     }
     for(let i=0;i<enemies.length;i++) updEnemy(enemies[i],dt);
-    if(gameMode === 'armsrace'){
+    if(gameMode === 'range'){
+      updateRange(dt);
+    } else if(gameMode === 'armsrace'){
       updateArmsRace(dt);
       if(!P.dead && P.hp<30 && P.hp>0){ heartT-=dt; if(heartT<=0){ sfxHeart(); heartT=0.95; } }
     } else if(!P.dead){
@@ -6555,6 +7640,7 @@ function frame(){
     pa.needsUpdate = true;
   }
   updateHUD();
+  updateFaceMosaics();
   bodycamPass.uniforms.time.value=elapsed;
   bodycamPass.uniforms.hurt.value=P.hurt;
   bodycamPass.uniforms.flash.value=(muzzleT>0 || (gunsmithOpen && benchState.flashT>0))?1:0;
@@ -6706,7 +7792,7 @@ function buildSaveData(){
 }
 
 function saveGame(kind){
-  if(!playing || (P.dead && gameMode !== 'armsrace') || armsFinished) return false;
+  if(!playing || gameMode === 'range' || (P.dead && gameMode !== 'armsrace') || armsFinished) return false;
   const data = buildSaveData();
   const ok = LS_set(SAVE_KEY, data);
   idbPut(SAVE_KEY, data);
@@ -6845,6 +7931,7 @@ const DEFAULT_LAYOUT = {
   leanL: {x:0.66, y:0.16, size:52,  s:1},
   leanR: {x:0.76, y:0.16, size:52,  s:1},
   flash: {x:0.90, y:0.16, size:50,  s:1},
+  inspect:{x:0.84, y:0.30, size:52, s:1},
   pause: {x:0.50, y:0.07, size:46,  s:1}
 };
 
@@ -6911,6 +7998,7 @@ function syncTouchToggles(){
     else if(id === 'leanR') active = TI.leanR;
     else if(id === 'fire') active = TI.fire;
     else if(id === 'flash') active = flashOn;
+    else if(id === 'inspect') active = P.inspectT > 0;
     else if(id === 'melee') active = gameMode === 'armsrace' ? !!curWeaponDef().isMelee : (P.slot === 2);
     else if(id === 'swap'){
       btn.textContent = gameMode === 'armsrace' ? '自动进阶' : (P.slot === 0 ? '主▸副' : (P.slot === 1 ? '副▸主' : '切枪'));
@@ -6989,10 +8077,7 @@ function applyTouchLook(dx, dy){
   if(!playing || paused || P.dead) return;
   const sens = 0.0055 * SETTINGS.touchSens * lerp(1, SETTINGS.touchAdsSens, P.aim);
   const iy = SETTINGS.invertY ? -1 : 1;
-  P.yaw -= dx * sens;
-  P.pitch = clamp(P.pitch - dy * sens * iy, -1.45, 1.45);
-  P.swayX = clamp(P.swayX + dx * 0.00024 * SETTINGS.touchSens, -0.05, 0.05);
-  P.swayY = clamp(P.swayY + dy * 0.00024 * SETTINGS.touchSens * iy, -0.05, 0.05);
+  applyPlayerLook(dx * sens, -dy * sens * iy);
 }
 {
   const lz = $('lookZone');
@@ -7061,6 +8146,8 @@ document.querySelectorAll('#touch .tbtn').forEach(btn=>{
       TI.jumpReq = true;
     } else if(id === 'flash'){
       toggleFlash();
+    } else if(id === 'inspect'){
+      tryInspect();
     } else if(id === 'pause'){
       pauseGame();
     }
@@ -7741,7 +8828,7 @@ function renderDeployUI(){
   $('depMapTitle').textContent = depMode === 'stage'
     ? '选择关卡地图 · STAGE MAPS（三阶段战术行动：清剿 → 目标处置 → 撤离）'
     : (depMode === 'armsrace'
-      ? '选择军备竞赛地图 · ARMS RACE（2张双倍巨幅地图 · 10人混战 · 每杀1人换枪 · 10杀胜利）'
+      ? '选择军备竞赛地图 · ARMS RACE（2张四倍超巨幅复杂地形地图 · 10人混战 · 10枪进阶 · 无限复活）'
       : '选择无尽地图 · ENDLESS MAPS（无限波次生存挑战，每张地图地形独立）');
 
   const mBox = $('depMaps');
@@ -7757,7 +8844,7 @@ function renderDeployUI(){
       const rec = bucket && bucket[mid];
       recTxt = rec
         ? ('✓ 已夺冠 · 最高：' + (DIFFICULTIES[rec.bestDiff] ? DIFFICULTIES[rec.bestDiff].name : '普通') + '（' + fmtTime(rec.bestTime || 0) + '）')
-        : (depMode === 'armsrace' ? '尚未夺冠 · 双倍面积 · 10人混战无限复活' : '尚未通关 · 3 阶段战术行动');
+        : (depMode === 'armsrace' ? '尚未夺冠 · 四倍超巨幅复杂地形 · 10人混战' : '尚未通关 · 3 阶段战术行动');
     } else {
       const bestW = (SETTINGS.records && SETTINGS.records.endless && SETTINGS.records.endless[mid]) || 0;
       recTxt = bestW > 0 ? ('最佳纪录：存活至第 ' + bestW + ' 波') : '尚未挑战 · 无限波次生存';
@@ -7835,6 +8922,20 @@ $('continueBtn').onclick = ()=>{
 $('startBtn').onclick = ()=>openDeploy('stage');
 $('endlessBtn').onclick = ()=>openDeploy('endless');
 if($('armsBtn')) $('armsBtn').onclick = ()=>openDeploy('armsrace');
+if($('rangeBtn')) $('rangeBtn').onclick = ()=>{
+  if(!assetsReady) return;
+  initAudio(); sfxClick();
+  hideAllScreens();
+  beginGame(null, {mode:'range', mapId:'r1_range'});
+  enterPlay();
+};
+if($('rangeBar')){
+  ['pointerdown','mousedown'].forEach(ev=>$('rangeBar').addEventListener(ev, e=>e.stopPropagation()));
+  $('rngWeaponBtn').onclick = ()=>{ initAudio(); cycleRangeWeapon(1); };
+  $('rngDrillBtn').onclick = ()=>{ initAudio(); startRangeDrill(); };
+  $('rngResetBtn').onclick = ()=>{ initAudio(); resetRangeTargets(false); };
+  $('rngInspectBtn').onclick = ()=>{ initAudio(); tryInspect(); };
+}
 $('menuSettingsBtn').onclick = ()=>openSettings('menu');
 $('pauseSettingsBtn').onclick = ()=>openSettings('pause');
 $('resumeBtn').onclick = ()=>resumeGame();
@@ -7846,6 +8947,7 @@ $('quitBtn').onclick = ()=>{
   $('hud').style.display = 'none';
   $('lockHint').style.display = 'none';
   if($('objMarker')) $('objMarker').style.display = 'none';
+  if($('rangeBar')) $('rangeBar').style.display = 'none';
   showTouchUI(false);
   enemies.forEach(e=>scene.remove(e.group)); enemies.length = 0; enemyParts.length = 0; pendingSpawns.length = 0;
   clearBloodPools();
@@ -7882,6 +8984,7 @@ $('replayStageBtn').onclick = ()=>{
 $('vicMenuBtn').onclick = ()=>{
   playing = false; paused = false;
   $('hud').style.display = 'none';
+  if($('rangeBar')) $('rangeBar').style.display = 'none';
   showScreen('menu');
   refreshMenuSaveInfo();
 };
@@ -8199,7 +9302,7 @@ function scheduleSelfTest(){
 
     // 3b. 校验 8 张不重样地图（含 2 张双倍巨幅军备竞赛地图）、5 档人机难度、关卡模式与个人军备竞赛
     let mapsBuilt = 0;
-    const allMapIds = STAGE_MAP_IDS.concat(ENDLESS_MAP_IDS, ARMS_MAP_IDS);
+    const allMapIds = STAGE_MAP_IDS.concat(ENDLESS_MAP_IDS, ARMS_MAP_IDS, RANGE_MAP_IDS);
     const uniqueNames = new Set();
     let armsMapsDoubleOk = true;
     allMapIds.forEach(mid=>{
@@ -8212,7 +9315,21 @@ function scheduleSelfTest(){
         return !blockedAt(sx, sz, 0.4, sy, 1.8);
       });
       if(mp.mode === 'armsrace'){
-        if(!(mp.w >= 110 && mp.d >= 110 && mp.spawns.length >= 24 && spawnsClear)) armsMapsDoubleOk = false;
+        const hasLow = colliders.some(c=>c.maxY>=1.1 && c.maxY<=1.7);
+        const hasHigh = colliders.some(c=>c.maxY>=3.0 && c.maxY<=5.2);
+        let gOk = true;
+        mp.spawns.forEach((sp,si)=>{
+          const sx=sp[0], sy=sp.length===2?0:sp[1], sz=sp.length===2?sp[1]:sp[2];
+          const g = groundAt(sx, sz, 0.35, sy);
+          const ok = !blockedAt(sx, sz, 0.4, sy, 1.8) && Math.abs(g - sy) < 0.12;
+          if(!ok){ gOk = false; window.__errs.push(`bad_spawn:${mid}#${si}(${sx},${sy},${sz})_g=${g.toFixed(2)}`); }
+        });
+        const stG = groundAt(st.x, st.z, 0.35, st.y||0);
+        const stOk = startClear && Math.abs(stG - (st.y||0)) < 0.12;
+        if(!stOk) window.__errs.push(`bad_start:${mid}(${st.x},${st.y||0},${st.z})_g=${stG.toFixed(2)}`);
+        if(!(mp.w >= 225 && mp.d >= 220 && (mp.w*mp.d) >= 52000 && colliders.length >= 120 && hasLow && hasHigh && mp.spawns.length >= 36 && gOk && stOk)){
+          armsMapsDoubleOk = false;
+        }
       }
       if(startClear && (mp.mode !== 'armsrace' || spawnsClear) && colliders.length >= 12 && activeSpawns.length >= 12 && mergedBatchCount > 3){
         mapsBuilt++;
@@ -8229,7 +9346,7 @@ function scheduleSelfTest(){
     loadMap('s2_subway');
     gameMode = 'stage';
     startStagePhase(2);
-    const stageModeOk = !!(objBeacon.visible && objBeacon.userData.mode === 'terminal' && uniqueNames.size === 8);
+    const stageModeOk = !!(objBeacon.visible && objBeacon.userData.mode === 'terminal' && uniqueNames.size === 9);
     setObjBeacon('off');
 
     let armsRaceOk = false;
@@ -8258,6 +9375,65 @@ function scheduleSelfTest(){
       hideAllScreens();
     }
 
+    let inspectOk = false;
+    {
+      playing = true; paused = false; P.dead = false; gameMode = 'endless';
+      initLoadoutSlots();
+      P.aim=0; P.aimProg=0; P.reload=0; P.switchT=0; P.inspectT=0; P.inspectStage=0;
+      mouseR=false; TI.aim=false; mouseL=false; TI.fire=false;
+      equipSlot(0, true);
+      tryInspect();
+      const started = P.inspectT > 0;
+      const lh = activeWeaponModel && activeWeaponModel.userData && activeWeaponModel.userData.leftHand;
+      const sm = activeWeaponModel && activeWeaponModel.userData && activeWeaponModel.userData.slideMesh;
+      const bpZ = lh && lh.userData.bp ? lh.userData.bp.z : 0;
+      const sbZ = sm ? sm.position.z : 0;
+      for(let ii=0;ii<48;ii++) updatePlayer(0.04);
+      const rifleRotOk = (Math.abs(gun.rotation.y) + Math.abs(gun.rotation.z)) > 0.50;
+      const rifleHandOk = !!(lh && Math.abs(lh.position.z - bpZ) > 0.03);
+      const rifleBoltOk = !!(sm && Math.abs(sm.position.z - sbZ) > 0.01);
+      mouseR = true; updatePlayer(0.02);
+      const cancelOk = (P.inspectT === 0 && (!lh || Math.abs(lh.position.z - bpZ) < 0.002));
+      mouseR = false; P.aim=0; P.aimProg=0;
+
+      equipSlot(1, true);
+      tryInspect();
+      for(let ii=0;ii<40;ii++) updatePlayer(0.04);
+      const revUd = activeWeaponModel && activeWeaponModel.userData;
+      const revCylOk = !!(revUd && revUd.cylGroup && revUd.cylSpinGroup && revUd.cylGroup.rotation.z > 0.35 && revUd.cylSpinGroup.rotation.z > 0.5);
+      cancelInspect();
+      equipSlot(0, true);
+      const touchInspectOk = !!(document.querySelector('#touch [data-id="inspect"]') && DEFAULT_LAYOUT.inspect);
+      inspectOk = !!(started && rifleRotOk && rifleHandOk && rifleBoltOk && cancelOk && revCylOk && touchInspectOk);
+    }
+
+    let rangeModeOk = false;
+    {
+      beginGame(null, {mode:'range', mapId:'r1_range'});
+      const isRange = (gameMode === 'range' && currentMapId === 'r1_range');
+      const tgtsOk = (rangeTargets.length >= 16 && rangeTargetParts.length >= 16);
+      const dummiesOk = (enemies.length === 2 && enemies.every(e=>e.isDummy && !e.dead));
+      const barVis = ($('rangeBar') && $('rangeBar').style.display === 'flex');
+      const noOverwriteSave = (saveGame('manual') === false);
+      const mvTgt = rangeTargets.find(t=>t.type === 'moving');
+      const mvX0 = mvTgt ? mvTgt.root.position.x : 0;
+      elapsed += 0.65; updateRange(0.05);
+      const movedOk = !!(mvTgt && Math.abs(mvTgt.root.position.x - mvX0) > 0.05);
+      const stTgt = rangeTargets.find(t=>t.type === 'steel');
+      if(stTgt) hitRangeTarget(stTgt, 'steel', new THREE.Vector3(stTgt.x, 0.4, stTgt.z), 15, curWeaponDef(), true);
+      const steelDownOk = !!(stTgt && stTgt.down === true && rangeStats.hits > 0);
+      resetRangeTargets(true);
+      const steelResetOk = !!(stTgt && stTgt.down === false);
+      const w0 = curWeaponDef().id;
+      cycleRangeWeapon(1);
+      const w1 = curWeaponDef().id;
+      startRangeDrill();
+      const drillOk = (rangeStats.drillOn === true && rangeStats.drillT > 25);
+      rangeStats.drillOn = false;
+      if($('rangeBar')) $('rangeBar').style.display = 'none';
+      rangeModeOk = !!(isRange && tgtsOk && dummiesOk && barVis && noOverwriteSave && movedOk && steelDownOk && steelResetOk && w0 !== w1 && drillOk);
+    }
+
     SETTINGS.difficulty = 'normal';
     gameMode = 'endless';
     playing = true; paused = false; P.dead = false; armsFinished = false; stageWon = false;
@@ -8275,7 +9451,67 @@ function scheduleSelfTest(){
     renderDeployUI();
     const btnCount = document.querySelectorAll('#touch .tctl').length;
     if(!loadedFromSave && stats.wave === 0) startWave();
+    let weaponPoseOk = false;
+    {
+      const savedPx=P.x, savedPy=P.y, savedPz=P.z, savedYaw=P.yaw, savedPitch=P.pitch;
+      P.aim=0; P.aimProg=0; P.freeX=0; P.freeY=0; P.wallTuck=0; P.reload=0; P.switchT=0;
+      updatePlayer(0.02);
+      const hipCantOk = Math.abs(gun.rotation.z) > 0.12;
+      applyPlayerLook(0.08, 0.05);
+      const freeAimOk = (P.freeX > 0.01 && P.freeY > 0.01);
+      const lh = activeWeaponModel && activeWeaponModel.userData && activeWeaponModel.userData.leftHand;
+      const bpY = lh && lh.userData.bp ? lh.userData.bp.y : 0;
+      P.reload = 1.3; P.reloadDur = 2.0; P.reloadTapStage = 0;
+      updatePlayer(0.02);
+      const reloadHandOk = !!(lh && Math.abs(lh.position.y - bpY) > 0.04);
+      P.reload = 0;
+      updatePlayer(0.02);
+      const handRestoreOk = !!(lh && Math.abs(lh.position.y - bpY) < 0.002);
+      P.x = 0; P.y = 0; P.z = 29.4; P.yaw = Math.PI; P.pitch = 0;
+      for(let wi=0;wi<18;wi++) updatePlayer(0.04);
+      const wallTuckOk = P.wallTuck > 0.20;
+      P.x=savedPx; P.y=savedPy; P.z=savedPz; P.yaw=savedYaw; P.pitch=savedPitch;
+      P.freeX=0; P.freeY=0; P.wallTuck=0; P.gPosX=0; P.gPosY=0; P.gPosZ=0; P.gVelX=0; P.gVelY=0; P.gVelZ=0;
+      P.gRotX=0; P.gRotY=0; P.gRotZ=0; P.gRVelX=0; P.gRVelY=0; P.gRVelZ=0;
+      updatePlayer(0.02);
+      weaponPoseOk = !!(hipCantOk && freeAimOk && reloadHandOk && handRestoreOk && wallTuckOk);
+      if(!weaponPoseOk) window.__errs.push(`weaponPose:${hipCantOk},${freeAimOk},${reloadHandOk},${handRestoreOk},${wallTuckOk},rz=${gun.rotation.z.toFixed(3)},fx=${(P.freeX||0).toFixed(3)},wt=${(P.wallTuck||0).toFixed(3)}`);
+    }
+
     const firstE = enemies[0];
+    let faceMosaicOk = false;
+    if(firstE){
+      const ox=firstE.x, oy=firstE.y, oz=firstE.z, oyaw=firstE.yaw;
+      const cx=camera.position.x, cy=camera.position.y, cz=camera.position.z;
+      const crx=camera.rotation.x, cry=camera.rotation.y, crz=camera.rotation.z;
+      camera.position.set(0, 1.65, 22); camera.rotation.set(0, 0, 0);
+      firstE.x = 0; firstE.y = 0; firstE.z = 18.5; firstE.yaw = 0;
+      firstE.group.position.set(0, 0, 18.5); firstE.group.rotation.set(0, 0, 0);
+      syncEnemyVisuals(firstE, 0.016); scene.updateMatrixWorld(true); updateFaceMosaics();
+      const fb = bodycamPass.uniforms.faceBoxes.value[0];
+      const frontOn = (fb.z > fb.x && fb.w > fb.y && fb.x > 0.30 && fb.z < 0.70);
+      const tightBox = ((fb.z - fb.x) < 0.045 && (fb.w - fb.y) < 0.045);
+      composer.render();
+      firstE.yaw = Math.PI; firstE.group.rotation.y = Math.PI;
+      syncEnemyVisuals(firstE, 0.016); scene.updateMatrixWorld(true); updateFaceMosaics();
+      const backOff = (fb.z <= fb.x);
+      camera.position.set(0, 4.2, 22); camera.rotation.set(0, 0, 0);
+      firstE.x = 0; firstE.y = 2.65; firstE.z = -6; firstE.yaw = 0;
+      firstE.group.position.set(0, 2.65, -6); firstE.group.rotation.y = 0;
+      syncEnemyVisuals(firstE, 0.016); scene.updateMatrixWorld(true); updateFaceMosaics();
+      const farOff = (fb.z <= fb.x);
+      camera.position.set(0, 1.65, 22); camera.rotation.set(0, 0, 0);
+      firstE.x = 0; firstE.y = 0; firstE.z = -21; firstE.yaw = 0;
+      firstE.group.position.set(0, 0, -21); firstE.group.rotation.y = 0;
+      syncEnemyVisuals(firstE, 0.016); scene.updateMatrixWorld(true); updateFaceMosaics();
+      const wallOff = (fb.z <= fb.x);
+      faceMosaicOk = !!(frontOn && tightBox && backOff && farOff && wallOff);
+      firstE.x = ox; firstE.y = oy; firstE.z = oz; firstE.yaw = oyaw;
+      firstE.group.position.set(ox, oy, oz); firstE.group.rotation.set(0, oyaw, 0);
+      syncEnemyVisuals(firstE, 0.016);
+      camera.position.set(cx, cy, cz); camera.rotation.set(crx, cry, crz);
+      scene.updateMatrixWorld(true); updateFaceMosaics();
+    }
     const detailOk = !!(
       flashSpill &&
       lamps.length > 0 && lamps[0].coneMat &&
@@ -8300,6 +9536,10 @@ function scheduleSelfTest(){
         diffsOk: diffsOk,
         stageModeOk: stageModeOk,
         armsRaceOk: armsRaceOk,
+        rangeModeOk: rangeModeOk,
+        inspectOk: inspectOk,
+        weaponPoseOk: weaponPoseOk,
+        faceMosaicOk: faceMosaicOk,
         detailOk: detailOk,
         noHumOk: noHumOk,
         adsModeOk: adsModeOk,
