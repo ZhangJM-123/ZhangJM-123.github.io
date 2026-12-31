@@ -314,6 +314,36 @@
     .mcard .mdesc{font-size:10.5px;margin-bottom:4px}
     #deploy .dfbtn,#settings .dfbtn{padding:4px 9px;font-size:11px}
   }
+  /* 5. 多人联机大厅与局内 HUD / 战绩板 / 漂浮代号 */
+  #mpHudBadge{position:absolute;left:50%;top:calc(32px + var(--st));transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(7,12,13,.82);border:1px solid rgba(159,212,160,.45);padding:4px 11px;font-size:12px;letter-spacing:1px;color:#d8f6dc;z-index:6;pointer-events:auto;white-space:nowrap}
+  #mpHudBadge button{cursor:pointer;pointer-events:auto;background:rgba(28,50,36,.85);color:#dff8e2;border:1px solid rgba(159,212,160,.55);padding:2px 7px;font-size:11px;font-family:inherit}
+  #mpHudBadge button:hover{background:#9fd4a0;color:#041006}
+  #mpNameTags{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+  .mp-tag{position:absolute;transform:translate(-50%,-100%);background:rgba(6,11,10,.76);border:1px solid rgba(159,212,160,.42);color:#e4f4e6;padding:2px 7px;font-size:11px;letter-spacing:1px;white-space:nowrap}
+  #mpScoreboard{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,92vw);background:rgba(6,11,12,.92);border:1.5px solid rgba(159,212,160,.5);padding:14px 18px;display:none;z-index:9;pointer-events:none;text-align:left}
+  #mpScoreboard h4{font-size:15px;letter-spacing:3px;color:#9fd4a0;margin-bottom:10px;text-align:center}
+  #mpScoreboard table{width:100%;border-collapse:collapse;font-size:12px}
+  #mpScoreboard th,#mpScoreboard td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}
+  #mpScoreboard th{color:#9fd4a0;font-weight:600;letter-spacing:1px}
+  #mpScoreboard tr.me td{color:#b6f8bc;font-weight:700}
+  #mpScoreboard small{display:block;margin-top:8px;text-align:center;font-size:11px;opacity:.62}
+  .mp-panel{width:min(900px,96vw);max-height:88vh;overflow-y:auto;background:rgba(8,12,13,.95);border:1.5px solid rgba(175,215,182,.38);padding:18px 22px;text-align:left;touch-action:pan-y}
+  .mp-panel h3{font-size:20px;letter-spacing:5px;text-align:center;margin-bottom:12px;color:#e6f4e8}
+  .mp-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;background:rgba(14,22,20,.82);border:1px solid rgba(159,212,160,.25)}
+  .mp-bar label{font-size:12px;color:#9fd4a0;letter-spacing:1px;white-space:nowrap}
+  .mp-bar input,.mp-card input,.mp-card select{flex:1;min-width:160px;background:#080d0c;color:#e8f4ea;border:1px solid rgba(185,220,192,.36);padding:6px 10px;font-size:13px;font-family:inherit;outline:none}
+  .mp-bar input:focus,.mp-card input:focus,.mp-card select:focus{border-color:#9fd4a0}
+  .mp-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:12px;margin-top:10px}
+  .mp-card{background:rgba(14,21,20,.82);border:1px solid rgba(185,220,192,.28);padding:14px;display:flex;flex-direction:column;gap:9px}
+  .mp-card h4{font-size:14px;letter-spacing:2px;color:#9fd4a0;border-bottom:1px solid rgba(159,212,160,.22);padding-bottom:6px}
+  .mp-tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .mp-tab{cursor:pointer;background:rgba(16,26,22,.85);color:#cde0d0;border:1px solid rgba(185,220,192,.32);padding:5px 9px;font-size:11.5px;font-family:inherit}
+  .mp-tab.on{background:#9fd4a0;color:#051007;border-color:#9fd4a0;font-weight:700}
+  #mpSrvStatus{font-size:11.5px;color:#a8dbb0;min-height:16px;letter-spacing:.5px}
+  .mp-quick{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;background:linear-gradient(135deg,rgba(26,52,34,.88),rgba(12,24,18,.92));border:1.5px solid rgba(159,212,160,.55);margin-top:8px}
+  .mp-adv{margin-top:10px;border:1px solid rgba(185,220,192,.2);background:rgba(10,16,15,.7);padding:7px 10px}
+  .mp-adv summary{cursor:pointer;font-size:11.5px;color:#9bb6a0;letter-spacing:1px;user-select:none}
+  .mp-adv[open] summary{margin-bottom:8px;color:#cde8d1}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -325,6 +355,9 @@
 <div id="hud">
   <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
   <div id="lockHint">点击画面锁定触控板/鼠标光标 · 右键或 Option 开镜瞄准</div>
+  <div id="mpHudBadge"><span id="mpRoomTxt">房间 ------</span><button type="button" id="mpCopyBtn">复制</button><span id="mpPingTxt">--ms</span><button type="button" id="mpSbBtn">战绩[Tab]</button></div>
+  <div id="mpNameTags"></div>
+  <div id="mpScoreboard"><h4>联机战绩 · SCOREBOARD</h4><div id="mpSbBody"></div><small>按住 Tab 或点击顶部「战绩」切换</small></div>
   <div id="rec"><span class="dot" id="dot">●</span>REC <span id="clock"></span>
     <small>NWC-07 · <span id="diffHud">普通</span> · BATT <span id="batt">100</span>% · <span id="mtime">00:00:00</span></small></div>
   <div id="wave"><span id="modeHud">无尽 · 货运集装箱仓库</span><br><span id="waveLbl">第</span> <b id="waveN">1</b> <span id="waveUnit">波</span> · <span id="leftLbl">剩余目标</span> <b id="left">0</b><div id="objBar"><i id="objFill"></i></div></div>
@@ -444,6 +477,7 @@
     <button id="endlessBtn" disabled>无尽模式</button>
     <button id="armsBtn" class="pri" disabled>个人军备竞赛</button>
     <button id="rangeBtn" class="pri" disabled>训练靶场</button>
+    <button id="mpBtn" class="pri" disabled>🌐 多人联机</button>
     <button id="menuGunsmithBtn">改枪台</button>
     <button id="menuLoadoutBtn">装备库</button>
     <button id="menuSettingsBtn">设置</button>
@@ -537,6 +571,57 @@
       <button class="sm" id="depGsBtn">🔧 改枪台</button>
       <button class="sm" id="depLoBtn">装备库</button>
       <button class="pri" id="depGoBtn">开始行动 ▸</button>
+    </div>
+  </div>
+</div>
+
+<!-- 多人联机大厅（已内置免费联机服，零配置直接匹配或邀请） -->
+<div id="mpLobby" class="screen">
+  <div class="mp-panel">
+    <h3>多人联机大厅 · CLOUDFLARE MULTIPLAYER</h3>
+    <div class="mp-bar">
+      <label for="mpNameInput">特勤代号</label>
+      <input type="text" id="mpNameInput" maxlength="14" placeholder="输入你的联机昵称">
+    </div>
+    <div class="mp-quick">
+      <div style="flex:1;min-width:220px">
+        <div class="mp-tabs" style="margin-bottom:6px">
+          <button type="button" class="mp-tab on" id="mpModeFfa">自由混战 (15杀胜)</button>
+          <button type="button" class="mp-tab" id="mpModeArms">军备竞赛 (10枪进阶)</button>
+          <button type="button" class="mp-tab" id="mpModeRange">实弹靶场同游</button>
+        </div>
+        <div id="mpSrvStatus">✓ 已内置免费联机服务器，无需填写地址，直接点击即可匹配或邀请</div>
+      </div>
+      <button type="button" class="pri" id="mpQuickBtn" style="padding:11px 22px;font-size:15px;letter-spacing:2px">⚡ 一键快速匹配</button>
+    </div>
+    <div class="mp-cols">
+      <div class="mp-card">
+        <h4>📩 创建好友房间 · INVITE</h4>
+        <label style="font-size:12px;opacity:.78" for="mpMapSel">选择联机地图</label>
+        <select id="mpMapSel"></select>
+        <div style="font-size:11px;opacity:.62;line-height:1.5">创建私密房间并自动复制 6 位房间码与邀请链接，发给好友即可一键加入。</div>
+        <button type="button" class="pri sm" id="mpCreateBtn" style="margin-top:auto">创建好友房间并复制邀请码 ▸</button>
+      </div>
+      <div class="mp-card">
+        <h4>🔑 输入房间码加入 · JOIN ROOM</h4>
+        <label style="font-size:12px;opacity:.78" for="mpCodeInput">输入房主分享的房间码</label>
+        <input type="text" id="mpCodeInput" maxlength="8" placeholder="输入房间码（如 K7P9M2）" style="text-transform:uppercase;letter-spacing:3px;font-size:16px;text-align:center">
+        <div style="font-size:11px;opacity:.62;line-height:1.5">支持实时 3D 动作同步、枪械改装外观同步、面部马赛克、Tab 战绩板与无限复活。</div>
+        <button type="button" class="pri sm" id="mpJoinBtn" style="margin-top:auto">输入房间码加入 ▸</button>
+      </div>
+    </div>
+    <details class="mp-adv" id="mpAdvBox">
+      <summary>⚙ 高级：自定义服务器（默认已内置免费联机服，无需填写）</summary>
+      <div class="mp-bar" style="margin-bottom:0">
+        <label for="mpServerInput">自定义服务器地址</label>
+        <input type="text" id="mpServerInput" placeholder="留空即使用内置免费联机服">
+        <button type="button" class="sm" id="mpTestBtn">检测连通</button>
+      </div>
+    </details>
+    <div class="btn-row" style="margin-top:14px">
+      <button type="button" class="sm" id="mpBackBtn">返回主菜单</button>
+      <button type="button" class="sm" id="mpGsBtn">🔧 改枪台</button>
+      <button type="button" class="sm" id="mpLoBtn">装备库</button>
     </div>
   </div>
 </div>
@@ -678,6 +763,22 @@ const IS_IPAD = /iPad/.test(navigator.userAgent) || (navigator.platform === 'Mac
 function hasFinePointer(){
   return !!(window.matchMedia && (matchMedia('(any-pointer:fine)').matches || matchMedia('(any-hover:hover)').matches || matchMedia('(pointer:fine)').matches));
 }
+function normalizeMpUrl(raw){
+  let u = String(raw || '').trim().replace(/\/+$/, '');
+  if(!u) return '';
+  if(/^https:\/\//i.test(u)) u = 'wss://' + u.slice(8);
+  else if(/^http:\/\//i.test(u)) u = 'ws://' + u.slice(7);
+  else if(!/^wss?:\/\//i.test(u)) u = 'wss://' + u;
+  return u;
+}
+function mpHttpUrl(raw){
+  let u = String(raw || '').trim().replace(/\/+$/, '');
+  if(!u) return '';
+  if(/^wss:\/\//i.test(u)) u = 'https://' + u.slice(6);
+  else if(/^ws:\/\//i.test(u)) u = 'http://' + u.slice(5);
+  else if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  return u;
+}
 const IS_PURE_TOUCH = IS_TOUCH_DEVICE && !hasFinePointer();
 const DEFAULT_LOADOUT = {primary:'nw9', secondary:'g19', melee:'knife'};
 const DEFAULT_WEAPON_MODS = {
@@ -706,6 +807,8 @@ const DIFFICULTIES = {
 };
 function curDiff(){ return DIFFICULTIES[SETTINGS.difficulty] || DIFFICULTIES.normal; }
 
+const DEFAULT_MP_SERVER = 'https://nightwatch-mp.nightwatch-mp-5620.workers.dev';
+
 const DEFAULT_SETTINGS = {
   v:1, bootSeen:false, control:null,
   mouseSens:1.0, mouseAdsSens:0.55,
@@ -714,6 +817,7 @@ const DEFAULT_SETTINGS = {
   quality: IS_PURE_TOUCH ? 'low' : (IS_IPAD ? 'medium' : 'high'),
   adsMode: IS_PURE_TOUCH ? 'toggle' : 'hold',
   difficulty:'normal', lastMode:'stage', lastStageMap:'s1_killhouse', lastEndlessMap:'e1_warehouse', lastArmsMap:'a1_dockyard',
+  mpServerUrl:'', mpName:'特勤-'+DEVICE_ID.slice(0,4).toUpperCase(), lastMpMode:'mp_ffa', lastMpMap:'a1_dockyard',
   records:{stage:{}, endless:{}, armsrace:{}, range:{bestScore:0}},
   layout:null,
   loadout:Object.assign({}, DEFAULT_LOADOUT),
@@ -4793,6 +4897,7 @@ function finishLoading(failed){
   if($('endlessBtn')) $('endlessBtn').disabled = false;
   if($('armsBtn')) $('armsBtn').disabled = false;
   if($('rangeBtn')) $('rangeBtn').disabled = false;
+  if($('mpBtn')) $('mpBtn').disabled = false;
   $('loadinfo').textContent = USE_FALLBACK
     ? '高精度模型加载失败，已使用简化人物'
     : '真人面部扫描与骨骼动画模型已就绪';
@@ -6272,6 +6377,418 @@ function updateRange(dt){
     }
   }
 }
+
+/* ============ Cloudflare Workers + Durable Objects 多人联机客户端 ============ */
+const remotePlayers = new Map();
+const remoteHitParts = [];
+const mpNet = {
+  ws:null, connected:false, connecting:false, myId:'', roomCode:'', hostId:'',
+  subMode:'mp_ffa', mapId:'a1_dockyard', finished:false, pingMs:0, stateAcc:0, pingAcc:0,
+  scoreboardOpen:false, scores:[]
+};
+
+function mpSend(obj){
+  if(mpNet.ws && mpNet.ws.readyState === 1){
+    try{ mpNet.ws.send(JSON.stringify(obj)); }catch(e){}
+  }
+}
+
+function mpCreateRemoteAvatar(p){
+  if(!p || !p.id || p.id === mpNet.myId) return null;
+  if(remotePlayers.has(p.id)) mpRemoveRemoteAvatar(p.id);
+  const e = makeEnemy(p.x||0, p.y||0, p.z||0, 1);
+  e.isRemote = true; e.hp = typeof p.hp === 'number' ? p.hp : 100; e.maxHp = 100;
+  e.dead = !!p.dead; e.yaw = p.yaw || 0;
+  for(let i=0;i<e.parts.length;i++){
+    const part = e.parts[i];
+    const idx = enemyParts.indexOf(part);
+    if(idx >= 0) enemyParts.splice(idx, 1);
+    part.userData.enemy = null;
+    remoteHitParts.push(part);
+  }
+  const tagEl = document.createElement('div');
+  tagEl.className = 'mp-tag';
+  tagEl.textContent = p.name || '特勤玩家';
+  tagEl.style.display = 'none';
+  if($('mpNameTags')) $('mpNameTags').appendChild(tagEl);
+  const rp = {
+    id:p.id, name:p.name||'特勤玩家', e,
+    tx:p.x||0, ty:p.y||0, tz:p.z||0, tyaw:p.yaw||0, tpitch:p.pitch||0,
+    crouch:0, aim:0, moving:false, speed:0, inspecting:0,
+    weaponId:p.weaponId||'nw9', hp:e.hp, dead:e.dead,
+    kills:p.kills||0, deaths:p.deaths||0, armsTier:p.armsTier||0, tagEl
+  };
+  for(let i=0;i<e.parts.length;i++) e.parts[i].userData.remotePlayer = rp;
+  if(typeof setEnemyMeleeVis === 'function'){
+    const wd = WEAPONS[rp.weaponId];
+    setEnemyMeleeVis(e, !!(wd && wd.isMelee));
+  }
+  remotePlayers.set(p.id, rp);
+  return rp;
+}
+
+function mpRemoveRemoteAvatar(id){
+  const rp = remotePlayers.get(id);
+  if(!rp) return;
+  if(rp.e){
+    for(let i=0;i<rp.e.parts.length;i++){
+      const idx = remoteHitParts.indexOf(rp.e.parts[i]);
+      if(idx >= 0) remoteHitParts.splice(idx, 1);
+    }
+    scene.remove(rp.e.group);
+  }
+  if(rp.tagEl && rp.tagEl.parentNode) rp.tagEl.parentNode.removeChild(rp.tagEl);
+  remotePlayers.delete(id);
+}
+
+function mpClearAllRemotes(){
+  Array.from(remotePlayers.keys()).forEach(id=>mpRemoveRemoteAvatar(id));
+  remoteHitParts.length = 0;
+  if($('mpNameTags')) $('mpNameTags').innerHTML = '';
+}
+
+function disconnectMultiplayer(silent){
+  if(mpNet.ws){
+    const old = mpNet.ws;
+    mpNet.ws = null;
+    try{ old.onclose = null; old.onerror = null; old.close(); }catch(e){}
+  }
+  mpNet.connected = false; mpNet.connecting = false;
+  mpNet.myId = ''; mpNet.roomCode = ''; mpNet.hostId = ''; mpNet.finished = false;
+  mpNet.scoreboardOpen = false;
+  mpClearAllRemotes();
+  if($('mpHudBadge')) $('mpHudBadge').style.display = 'none';
+  if($('mpScoreboard')) $('mpScoreboard').style.display = 'none';
+  if(!silent && typeof toast === 'function') toast('已断开联机房间', 1600);
+}
+
+function renderMpScoreboard(){
+  const box = $('mpSbBody');
+  if(!box) return;
+  const rows = [{
+    id: mpNet.myId,
+    name: (SETTINGS.mpName || '我') + ' (你)',
+    kills: P.armsKills || stats.kills || 0,
+    deaths: P.deaths || 0,
+    armsTier: P.armsKills || 0,
+    me: true
+  }];
+  remotePlayers.forEach(rp=>{
+    rows.push({id:rp.id, name:rp.name, kills:rp.kills||0, deaths:rp.deaths||0, armsTier:rp.armsTier||0, me:false});
+  });
+  rows.sort((a,b)=>b.kills - a.kills || a.deaths - b.deaths);
+  const showArms = mpNet.subMode === 'mp_arms';
+  box.innerHTML = '<table><thead><tr><th>特勤代号</th><th>击杀</th><th>阵亡</th>' +
+    (showArms ? '<th>军备进度</th>' : '') + '</tr></thead><tbody>' +
+    rows.map(r=>'<tr class="'+(r.me?'me':'')+'"><td>'+r.name+'</td><td>'+r.kills+'</td><td>'+r.deaths+'</td>'+(showArms?'<td>'+r.armsTier+'/10</td>':'')+'</tr>').join('') +
+    '</tbody></table>';
+}
+
+function connectMultiplayer(opts){
+  opts = opts || {};
+  const rawSrv = opts.serverUrl || (typeof DEFAULT_MP_SERVER === 'string' ? DEFAULT_MP_SERVER : '');
+  const wsBase = typeof normalizeMpUrl === 'function' ? normalizeMpUrl(rawSrv) : '';
+  const code = String(opts.roomCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if(!wsBase){ if(opts.onError) opts.onError('联机服务器地址不可用'); return; }
+  if(code.length < 4 || code.length > 8){ if(opts.onError) opts.onError('房间码需为 4~8 位字母或数字'); return; }
+  disconnectMultiplayer(true);
+  mpNet.connecting = true;
+  let ws;
+  try{
+    ws = new WebSocket(wsBase + '/room/' + code);
+  }catch(err){
+    mpNet.connecting = false;
+    if(opts.onError) opts.onError('服务器地址格式无效');
+    return;
+  }
+  mpNet.ws = ws;
+  const connTimer = setTimeout(()=>{
+    if(mpNet.connecting){
+      disconnectMultiplayer(true);
+      if(opts.onError) opts.onError('连接超时，请检查服务器地址与网络');
+    }
+  }, 9000);
+
+  ws.onopen = ()=>{
+    const wep = curWeaponDef();
+    mpSend({
+      t:'join', create:!!opts.create, public:!!opts.isPublic, mode:opts.mode||'mp_ffa', mapId:opts.mapId||'a1_dockyard',
+      name:opts.name || SETTINGS.mpName || '特勤玩家',
+      weaponId:wep.id, weaponMods:SETTINGS.weaponMods[wep.id] || null
+    });
+  };
+  ws.onerror = ()=>{
+    clearTimeout(connTimer);
+    if(mpNet.connecting){
+      disconnectMultiplayer(true);
+      if(opts.onError) opts.onError('无法连接到联机服务器，请确认地址正确且已部署');
+    }
+  };
+  ws.onclose = ()=>{
+    clearTimeout(connTimer);
+    const wasConn = mpNet.connected;
+    if(mpNet.ws === ws){
+      mpNet.ws = null; mpNet.connected = false; mpNet.connecting = false;
+      if(wasConn && playing && gameMode === 'mp' && typeof toast === 'function'){
+        toast('与联机服务器断开连接', 2400);
+      }
+    }
+  };
+  ws.onmessage = ev=>{
+    let msg;
+    try{ msg = JSON.parse(ev.data); }catch(e){ return; }
+    if(!msg || !msg.t) return;
+    if(msg.t === 'error'){
+      clearTimeout(connTimer);
+      disconnectMultiplayer(true);
+      if(opts.onError) opts.onError(msg.message || '加入房间失败');
+      return;
+    }
+    if(msg.t === 'pong'){
+      mpNet.pingMs = Math.max(1, Math.round(Date.now() - (msg.ts || Date.now())));
+      return;
+    }
+    if(msg.t === 'welcome'){
+      clearTimeout(connTimer);
+      mpNet.connecting = false; mpNet.connected = true;
+      mpNet.myId = msg.id; mpNet.roomCode = msg.roomCode; mpNet.hostId = msg.hostId;
+      mpNet.subMode = msg.mode || 'mp_ffa'; mpNet.mapId = msg.mapId || 'a1_dockyard';
+      mpNet.finished = !!msg.finished;
+      if(typeof hideAllScreens === 'function') hideAllScreens();
+      beginGame(null, {mode:'mp', mapId:mpNet.mapId, mpSubMode:mpNet.subMode, mpRoomCode:mpNet.roomCode});
+      (msg.players || []).forEach(p=>mpCreateRemoteAvatar(p));
+      const sp = pickSafeArmsSpawn(true);
+      P.x = sp.x; P.y = sp.y; P.z = sp.z; P.yaw = Math.atan2(-P.x, -P.z);
+      mpSend({t:'respawn_req', x:P.x, y:P.y, z:P.z, yaw:P.yaw});
+      renderMpScoreboard();
+      if(opts.onConnected) opts.onConnected(msg);
+      if(typeof enterPlay === 'function') enterPlay();
+      return;
+    }
+    if(msg.t === 'player_join'){
+      mpCreateRemoteAvatar(msg.player);
+      renderMpScoreboard();
+      if(typeof toast === 'function') toast((msg.player.name||'新玩家') + ' 加入了房间', 1800);
+      return;
+    }
+    if(msg.t === 'player_leave'){
+      mpNet.hostId = msg.hostId || mpNet.hostId;
+      mpRemoveRemoteAvatar(msg.id);
+      renderMpScoreboard();
+      if(typeof toast === 'function') toast((msg.name||'玩家') + ' 离开了房间', 1600);
+      return;
+    }
+    if(msg.t === 'state'){
+      const rp = remotePlayers.get(msg.id);
+      if(!rp) return;
+      rp.tx = msg.x; rp.ty = msg.y; rp.tz = msg.z; rp.tyaw = msg.yaw; rp.tpitch = msg.pitch;
+      rp.crouch = msg.crouch || 0; rp.aim = msg.aim || 0;
+      rp.moving = !!msg.moving; rp.speed = msg.speed || 0; rp.inspecting = msg.inspecting || 0;
+      if(msg.weaponId && rp.weaponId !== msg.weaponId){
+        rp.weaponId = msg.weaponId;
+        if(typeof setEnemyMeleeVis === 'function'){
+          const wd = WEAPONS[rp.weaponId];
+          setEnemyMeleeVis(rp.e, !!(wd && wd.isMelee));
+        }
+      }
+      return;
+    }
+    if(msg.t === 'fire'){
+      const rp = remotePlayers.get(msg.id);
+      if(!rp) return;
+      rp.e.flashT = 0.055; rp.e.recoil = 0.85;
+      _v1.set(msg.ox, msg.oy, msg.oz);
+      _v2.set(msg.dx, msg.dy, msg.dz).normalize();
+      _v3.copy(_v1).addScaledVector(_v2, 36);
+      addTracer(_v1, _v3);
+      const sv = enemySpatialPanVol(rp.e, 46);
+      if(sv) sfxShot((msg.suppressed ? 0.25 : 0.65) * sv.vol, sv.pan, sv.dist > 18);
+      return;
+    }
+    if(msg.t === 'reload'){
+      const rp = remotePlayers.get(msg.id);
+      if(rp){ rp.e.reloading = ENEMY_RELOAD_DUR; rp.e.reloadStage = 0; }
+      return;
+    }
+    if(msg.t === 'damage'){
+      if(msg.targetId === mpNet.myId){
+        if(!P.dead){
+          P.hp = msg.hp; P.hurt = Math.min(1, P.hurt + (msg.dmg||15)/18);
+          P.sinceHurt = 0; P.hitShake = Math.min(1, (P.hitShake||0) + 0.55);
+          sfxHurt();
+          if(msg.sx !== undefined){
+            const dx=msg.sx-P.x, dz=msg.sz-P.z, l=Math.hypot(dx,dz)||1;
+            const fwx=-Math.sin(P.yaw), fwz=-Math.cos(P.yaw), rx=Math.cos(P.yaw), rz=-Math.sin(P.yaw);
+            const a=Math.atan2((dx*rx+dz*rz)/l,(dx*fwx+dz*fwz)/l)*180/Math.PI;
+            const el=$('dir'); el.style.transform='rotate('+a+'deg)'; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+            setTimeout(()=>el.classList.remove('on'),600);
+          }
+        }
+      } else {
+        const rp = remotePlayers.get(msg.targetId);
+        if(rp){ rp.hp = msg.hp; rp.e.hp = msg.hp; rp.e.hitFlashT = 0.09; }
+      }
+      return;
+    }
+    if(msg.t === 'kill'){
+      const f = document.createElement('div');
+      f.textContent = (msg.head ? '爆头 ' : '击杀 ') + msg.killerName + ' ☠ ' + msg.victimName;
+      f.style.color = msg.killerId === mpNet.myId ? '#9fd4a0' : (msg.victimId === mpNet.myId ? '#ff8a8a' : '#dbe6dc');
+      $('feed').appendChild(f); setTimeout(()=>f.remove(), 4000);
+      if(msg.killerId === mpNet.myId){
+        stats.kills++; if(msg.head) stats.heads++;
+        P.armsKills = msg.killerArmsTier || stats.kills;
+        if(mpNet.subMode === 'mp_arms' && P.armsKills < 10){
+          sfxArmsUp();
+          equipArmsWeapon(P.armsKills, false);
+          lastSlotKey = '';
+          showMsg('武器进阶 ' + (P.armsKills + 1) + ' / 10', '换装：' + curWeaponDef().name, 1600);
+        }
+      } else {
+        const krp = remotePlayers.get(msg.killerId);
+        if(krp){ krp.kills = msg.killerKills; krp.armsTier = msg.killerArmsTier || 0; }
+      }
+      if(msg.victimId === mpNet.myId){
+        P.hp = 0; P.dead = true; P.deadT = 0; P.respawnT = 1.8;
+        P.deaths = msg.victimDeaths || ((P.deaths||0) + 1);
+        mouseL = false; mouseR = false; TI.fire = false; TI.aim = false; P.adsToggle = false;
+        showMsg('你被击败了', '击败者：' + msg.killerName + ' · 1.8 秒后复活', 1700);
+      } else {
+        const vrp = remotePlayers.get(msg.victimId);
+        if(vrp){
+          vrp.dead = true; vrp.e.dead = true; vrp.e.deadT = 0; vrp.deaths = msg.victimDeaths || (vrp.deaths + 1);
+          addBloodPool(vrp.e.x, vrp.e.y, vrp.e.z);
+          sfxThud(0);
+        }
+      }
+      renderMpScoreboard();
+      return;
+    }
+    if(msg.t === 'respawn'){
+      const rp = remotePlayers.get(msg.id);
+      if(rp){
+        rp.dead = false; rp.hp = 100; rp.tx = msg.x; rp.ty = msg.y; rp.tz = msg.z; rp.tyaw = msg.yaw;
+        rp.e.dead = false; rp.e.deadT = 0; rp.e.hp = 100;
+        rp.e.x = msg.x; rp.e.y = msg.y; rp.e.z = msg.z; rp.e.yaw = msg.yaw;
+        rp.e.group.rotation.set(0, msg.yaw, 0);
+        rp.e.group.position.set(msg.x, msg.y, msg.z);
+      }
+      return;
+    }
+    if(msg.t === 'match_win'){
+      mpNet.finished = true; playing = false; paused = false;
+      mouseL = false; mouseR = false; TI.fire = false; TI.aim = false; P.adsToggle = false;
+      if(typeof showTouchUI === 'function') showTouchUI(false);
+      if(SETTINGS.control !== 'touch' && document.pointerLockElement) document.exitPointerLock();
+      sfxVictory();
+      const won = msg.winnerId === mpNet.myId;
+      const vh1 = $('victory').querySelector('h1');
+      if(vh1) vh1.textContent = won ? '联机对局获胜' : ('胜者：' + msg.winnerName);
+      $('vicStats').innerHTML =
+        '联机模式 · 房间 ' + mpNet.roomCode + '<br>' +
+        '你的战绩：击杀 ' + stats.kills + ' · 阵亡 ' + (P.deaths || 0) + ' · 爆头 ' + stats.heads;
+      if($('nextStageBtn')) $('nextStageBtn').style.display = 'none';
+      $('victory').classList.add('show');
+      return;
+    }
+    if(msg.t === 'rematch'){
+      mpNet.finished = false;
+      if(typeof hideAllScreens === 'function') hideAllScreens();
+      beginGame(null, {mode:'mp', mapId:mpNet.mapId, mpSubMode:mpNet.subMode, mpRoomCode:mpNet.roomCode});
+      (msg.players || []).forEach(p=>{
+        if(p.id !== mpNet.myId) mpCreateRemoteAvatar(p);
+      });
+      const sp = pickSafeArmsSpawn(true);
+      P.x = sp.x; P.y = sp.y; P.z = sp.z; P.yaw = Math.atan2(-P.x, -P.z);
+      mpSend({t:'respawn_req', x:P.x, y:P.y, z:P.z, yaw:P.yaw});
+      renderMpScoreboard();
+      if(typeof enterPlay === 'function') enterPlay();
+    }
+  };
+}
+
+function updateMultiplayer(dt){
+  if(P.dead && !mpNet.finished){
+    P.respawnT -= dt;
+    if(P.respawnT <= 0){
+      const sp = pickSafeArmsSpawn(true);
+      P.dead = false; P.deadT = 0; P.respawnT = 0; P.hp = 100; P.hurt = 0;
+      P.x = sp.x; P.y = sp.y; P.z = sp.z; P.vx = 0; P.vy = 0; P.vz = 0;
+      P.yaw = Math.atan2(-P.x, -P.z); P.pitch = 0; camera.rotation.z = 0;
+      if(mpNet.subMode === 'mp_arms') equipArmsWeapon(Math.min(9, P.armsKills || 0), true);
+      else initLoadoutSlots();
+      sfxRespawn();
+      mpSend({t:'respawn_req', x:P.x, y:P.y, z:P.z, yaw:P.yaw});
+    }
+  }
+
+  mpNet.stateAcc += dt;
+  if(mpNet.connected && mpNet.stateAcc >= 0.05){
+    mpNet.stateAcc = 0;
+    const spNow = Math.hypot(P.vx, P.vz);
+    mpSend({
+      t:'state',
+      x:Number(P.x.toFixed(3)), y:Number(P.y.toFixed(3)), z:Number(P.z.toFixed(3)),
+      yaw:Number(P.yaw.toFixed(3)), pitch:Number(P.pitch.toFixed(3)),
+      crouch:P.crouch>0.5?1:0, aim:P.aim>0.5?1:0,
+      sprint:P.sprintShake>0.5?1:0, moving:spNow>0.2?1:0, speed:Number(spNow.toFixed(2)),
+      inspecting:P.inspectT>0?1:0, weaponId:curWeaponDef().id
+    });
+  }
+  mpNet.pingAcc += dt;
+  if(mpNet.connected && mpNet.pingAcc >= 3.0){
+    mpNet.pingAcc = 0;
+    mpSend({t:'ping', ts:Date.now()});
+  }
+
+  const k = Math.min(1, dt * 14);
+  remotePlayers.forEach(rp=>{
+    const e = rp.e;
+    if(e.reloading > 0){ e.reloading -= dt; if(e.reloading < 0) e.reloading = 0; }
+    if(e.flashT > 0) e.flashT = Math.max(0, e.flashT - dt);
+    if(rp.dead){
+      e.deadT += dt;
+      const kd = Math.min(1, e.deadT / 0.42);
+      const ease = 1 - Math.pow(1 - kd, 2.4);
+      e.group.rotation.x = -ease * (Math.PI / 2);
+      e.group.position.set(e.x, e.y + ease * 0.14, e.z);
+      syncEnemyVisuals(e, dt);
+      if(rp.tagEl) rp.tagEl.style.display = 'none';
+      return;
+    }
+    e.x = lerp(e.x, rp.tx, k); e.y = lerp(e.y, rp.ty, k); e.z = lerp(e.z, rp.tz, k);
+    const dyaw = wrapAng(rp.tyaw - e.yaw);
+    e.yaw = wrapAng(e.yaw + dyaw * k);
+    e.moving = rp.moving; e.speed = rp.speed;
+    if(e.moving) e.walk += Math.max(1.2, e.speed) * dt * 2.55;
+    e.state = rp.aim > 0.4 ? 'combat' : 'patrol';
+    e.los = rp.aim > 0.4;
+    e.torsoTwist = 0;
+    e.group.position.set(e.x, e.y, e.z);
+    e.group.rotation.set(0, e.yaw, 0);
+    syncEnemyVisuals(e, dt);
+
+    if(rp.tagEl){
+      _v5.set(e.x, e.y + 2.02, e.z);
+      _v2.copy(_v5).sub(camera.position);
+      const d = _v2.length();
+      let vis = d < 55 && d > 0.5;
+      if(vis && mpNet.subMode !== 'mp_range'){
+        _v2.divideScalar(d);
+        ray.set(camera.position, _v2); ray.near = 0.1; ray.far = Math.max(0.2, d - 0.25);
+        if(ray.intersectObjects(solids, false).length > 0) vis = false;
+      }
+      if(vis){
+        _v5.project(camera);
+        if(_v5.z < 1.0){
+          rp.tagEl.style.left = ((_v5.x * 0.5 + 0.5) * innerWidth).toFixed(0) + 'px';
+          rp.tagEl.style.top  = ((-_v5.y * 0.5 + 0.5) * innerHeight).toFixed(0) + 'px';
+          rp.tagEl.style.display = 'block';
+        } else rp.tagEl.style.display = 'none';
+      } else rp.tagEl.style.display = 'none';
+    }
+  });
+}
 function aliveCount(){
   let n = pendingSpawns.length;
   for(let i=0;i<enemies.length;i++) if(!enemies[i].dead) n++;
@@ -6398,12 +6915,10 @@ function hurtPlayer(d,sx,sz,attackerEnemy){
   P.recoilV+=0.02*(Math.random()-0.5)*3;
   if(P.hp<=0){
     P.hp=0;
-    if(gameMode === 'range'){
-      updateRange(dt);
-    } else if(gameMode === 'armsrace'){
+    if(gameMode === 'armsrace'){
       if(attackerEnemy && attackerEnemy.botSlot) onBotArmsKill(attackerEnemy, '你', false);
       if(!armsFinished) startPlayerArmsRespawn(attackerEnemy ? attackerEnemy.botName : '');
-    } else {
+    } else if(gameMode !== 'range' && gameMode !== 'mp'){
       die();
     }
   }
@@ -6473,6 +6988,7 @@ function tryReload(){
   P.reloadTapStage = 0;
   P.adsToggle = false;
   TI.aim = false;
+  if(gameMode === 'mp') mpSend({t:'reload'});
   if(typeof syncTouchToggles === 'function') syncTouchToggles();
   sfxReload();
 }
@@ -6503,9 +7019,14 @@ function meleeAttack(wep){
 
   ray.far = wallDist;
   const eHits = ray.intersectObjects(enemyParts, false);
-  const rHits = (gameMode === 'range' && rangeTargetParts.length) ? ray.intersectObjects(rangeTargetParts, false) : [];
-  let targetE = null, hitHead = false, targetRt = null, rtZone = 'body', rtDist = wallDist;
-  if(rHits.length && (!eHits.length || rHits[0].distance < eHits[0].distance)){
+  const rHits = ((gameMode === 'range' || (gameMode === 'mp' && mpNet.subMode === 'mp_range')) && rangeTargetParts.length) ? ray.intersectObjects(rangeTargetParts, false) : [];
+  const mpHits = (gameMode === 'mp' && remoteHitParts.length) ? ray.intersectObjects(remoteHitParts, false) : [];
+  let targetE = null, hitHead = false, targetRt = null, rtZone = 'body', rtDist = wallDist, targetRp = null;
+  if(mpHits.length && (!eHits.length || mpHits[0].distance < eHits[0].distance) && (!rHits.length || mpHits[0].distance < rHits[0].distance)){
+    targetRp = mpHits[0].object.userData.remotePlayer;
+    hitHead = !!mpHits[0].object.userData.head;
+    _v5.copy(mpHits[0].point);
+  } else if(rHits.length && (!eHits.length || rHits[0].distance < eHits[0].distance)){
     targetRt = rHits[0].object.userData.rangeTarget;
     rtZone = rHits[0].object.userData.zone || 'body';
     rtDist = rHits[0].distance;
@@ -6533,7 +7054,15 @@ function meleeAttack(wep){
     }
   }
 
-  if(targetRt){
+  if(targetRp && !targetRp.dead){
+    stats.hits++;
+    const dmg = hitHead ? wep.headDmg : wep.dmg;
+    spawnSparks(_v5, hitHead?11:7, 0x980b0e, 2.5);
+    sfxMeleeHit(!!wep.blunt);
+    sfxHitMark(hitHead);
+    showHitMarker(hitHead);
+    if(mpNet.subMode !== 'mp_range') mpSend({t:'hit', targetId:targetRp.id, dmg, head:hitHead, weaponId:wep.id});
+  } else if(targetRt){
     stats.hits++;
     hitRangeTarget(targetRt, rtZone, _v5, rtDist, wep, true);
     sfxHitMark(rtZone === 'head');
@@ -6627,10 +7156,23 @@ function shoot(){
 
     ray.far = maxDist;
     const eHits = ray.intersectObjects(enemyParts, false);
-    const rHits = (gameMode === 'range' && rangeTargetParts.length) ? ray.intersectObjects(rangeTargetParts, false) : [];
+    const rHits = ((gameMode === 'range' || (gameMode === 'mp' && mpNet.subMode === 'mp_range')) && rangeTargetParts.length) ? ray.intersectObjects(rangeTargetParts, false) : [];
+    const mpHits = (gameMode === 'mp' && remoteHitParts.length) ? ray.intersectObjects(remoteHitParts, false) : [];
     _v5.copy(_v1).addScaledVector(_v2, Math.min(60, maxDist));
 
-    if(rHits.length && (!eHits.length || rHits[0].distance < eHits[0].distance)){
+    if(mpHits.length && (!eHits.length || mpHits[0].distance < eHits[0].distance) && (!rHits.length || mpHits[0].distance < rHits[0].distance)){
+      const mh = mpHits[0];
+      _v5.copy(mh.point);
+      const rp = mh.object.userData.remotePlayer;
+      const head = !!mh.object.userData.head;
+      if(rp && !rp.dead){
+        const dmg = head ? wep.headDmg : wep.dmg;
+        anyHit = true; if(head) anyHead = true;
+        rp.e.hitFlashT = 0.09;
+        spawnSparks(mh.point, head?8:5, 0x980b0e, 2.6);
+        if(mpNet.subMode !== 'mp_range') mpSend({t:'hit', targetId:rp.id, dmg, head, weaponId:wep.id});
+      }
+    } else if(rHits.length && (!eHits.length || rHits[0].distance < eHits[0].distance)){
       const rh = rHits[0];
       _v5.copy(rh.point);
       const udR = rh.object.userData;
@@ -6687,6 +7229,13 @@ function shoot(){
   P.gRVelX = clamp((P.gRVelX||0) + 1.35 * rk, -2.5, 2.8);
   P.gRVelZ = clamp((P.gRVelZ||0) + (Math.random()-0.5)*1.4*rk, -2.5, 2.5);
   P.gRVelY = clamp((P.gRVelY||0) + (Math.random()-0.5)*0.8*rk, -2.0, 2.0);
+  if(gameMode === 'mp'){
+    mpSend({
+      t:'fire', ox:_v1.x, oy:_v1.y, oz:_v1.z,
+      dx:_v2.x, dy:_v2.y, dz:_v2.z,
+      weaponId:wep.id, suppressed:!!wep.suppressed
+    });
+  }
   if(P.mag===0) tryReload();
 }
 
@@ -6857,9 +7406,10 @@ function beginGame(save, opts){
   enemies.forEach(e=>scene.remove(e.group)); enemies.length=0; enemyParts.length=0;
   pendingSpawns.length=0;
 
-  const targetMode = (save && save.gameMode) || opts.mode || (HASH.mode === 'stage' ? 'stage' : (HASH.mode === 'armsrace' ? 'armsrace' : (HASH.mode === 'range' ? 'range' : 'endless')));
+  const targetMode = (save && save.gameMode) || opts.mode || (HASH.mode === 'stage' ? 'stage' : (HASH.mode === 'armsrace' ? 'armsrace' : (HASH.mode === 'range' ? 'range' : (HASH.mode === 'mp' ? 'mp' : 'endless'))));
   const targetMap  = (save && save.mapId) || opts.mapId || (targetMode === 'stage' ? (SETTINGS.lastStageMap || 's1_killhouse') : (targetMode === 'armsrace' ? (SETTINGS.lastArmsMap || 'a1_dockyard') : (targetMode === 'range' ? 'r1_range' : (SETTINGS.lastEndlessMap || 'e1_warehouse'))));
   if(opts.difficulty && DIFFICULTIES[opts.difficulty]) SETTINGS.difficulty = opts.difficulty;
+  if(targetMode !== 'mp' && typeof disconnectMultiplayer === 'function' && mpNet.ws) disconnectMultiplayer(true);
   loadMap(targetMap);
 
   gameMode = targetMode;
@@ -6882,7 +7432,10 @@ function beginGame(save, opts){
   if($('hpregen')) $('hpregen').style.display='none';
   if($('objBar')) $('objBar').style.display='none';
   if($('objMarker')) $('objMarker').style.display='none';
-  if($('rangeBar')) $('rangeBar').style.display = (gameMode === 'range') ? 'flex' : 'none';
+  if($('rangeBar')) $('rangeBar').style.display = (gameMode === 'range' || (gameMode === 'mp' && mpNet.subMode === 'mp_range')) ? 'flex' : 'none';
+  if($('mpHudBadge')) $('mpHudBadge').style.display = (gameMode === 'mp') ? 'flex' : 'none';
+  if($('mpScoreboard')) $('mpScoreboard').style.display = 'none';
+  mpNet.scoreboardOpen = false;
   initLoadoutSlots();
   Object.assign(stats,{shots:0,hits:0,kills:0,heads:0,wave:0,time:0});
   Object.assign(TI,{mx:0,my:0,fire:false,aim:false,sprint:false,crouch:false,leanL:false,leanR:false,jumpReq:false});
@@ -6896,14 +7449,19 @@ function beginGame(save, opts){
     equipArmsWeapon(0, true);
   } else if(gameMode === 'range'){
     initRangeMode();
+  } else if(gameMode === 'mp'){
+    mpNet.subMode = opts.mpSubMode || mpNet.subMode || 'mp_ffa';
+    mpNet.roomCode = opts.mpRoomCode || mpNet.roomCode || 'ROOM01';
+    if(mpNet.subMode === 'mp_arms') equipArmsWeapon(0, true);
+    else if(mpNet.subMode === 'mp_range') resetRangeTargets(true);
   }
   if(save && typeof applySaveData === 'function'){
     applySaveData(save);
   } else {
     const mp = MAPS[currentMapId], df = curDiff();
     showMsg(
-      gameMode==='stage' ? ('关卡行动 · ' + mp.name) : (gameMode==='armsrace' ? ('个人军备竞赛 · ' + mp.name) : (gameMode==='range' ? ('战术实弹靶场 · ' + mp.name) : ('无尽生存 · ' + mp.name))),
-      gameMode==='armsrace' ? ('10人混战 · 每杀1人换1把枪 · 先杀10人胜（' + df.name + '）') : (gameMode==='range' ? '无限备弹 · 按 [I] 检视武器 · [B] 换枪 · [T] 30秒计分 · [G] 重置靶标' : ('难度：' + df.name + ' · 每把枪配发 200 发备弹')),
+      gameMode==='stage' ? ('关卡行动 · ' + mp.name) : (gameMode==='armsrace' ? ('个人军备竞赛 · ' + mp.name) : (gameMode==='range' ? ('战术实弹靶场 · ' + mp.name) : (gameMode==='mp' ? ('联机房间 ' + mpNet.roomCode + ' · ' + mp.name) : ('无尽生存 · ' + mp.name)))),
+      gameMode==='armsrace' ? ('10人混战 · 每杀1人换1把枪 · 先杀10人胜（' + df.name + '）') : (gameMode==='range' ? '无限备弹 · 按 [I] 检视武器 · [B] 换枪 · [T] 30秒计分 · [G] 重置靶标' : (gameMode==='mp' ? '按 [Tab] 查看战绩 · 按 [I] 检视武器 · 点击顶部复制房间码' : ('难度：' + df.name + ' · 每把枪配发 200 发备弹'))),
       2600
     );
   }
@@ -7355,11 +7913,22 @@ function updateHUD(){
   const mp = MAPS[currentMapId] || MAPS.e1_warehouse;
   const df = curDiff();
   if($('diffHud') && $('diffHud').textContent !== df.name) $('diffHud').textContent = df.name;
-  const mHudTxt = (gameMode==='stage' ? '关卡 · ' : (gameMode==='armsrace' ? '军备竞赛 · ' : (gameMode==='range' ? '训练靶场 · ' : '无尽 · '))) + mp.short;
+  const mHudTxt = (gameMode==='stage' ? '关卡 · ' : (gameMode==='armsrace' ? '军备竞赛 · ' : (gameMode==='range' ? '训练靶场 · ' : (gameMode==='mp' ? '联机 · ' : '无尽 · ')))) + mp.short;
   if($('modeHud') && $('modeHud').textContent !== mHudTxt) $('modeHud').textContent = mHudTxt;
 
   const al = aliveCount();
-  if(gameMode === 'range'){
+  if(gameMode === 'mp'){
+    if($('waveLbl')) $('waveLbl').textContent = '击杀';
+    if($('waveUnit')) $('waveUnit').textContent = mpNet.subMode === 'mp_arms' ? '/ 10' : (mpNet.subMode === 'mp_ffa' ? '/ 15' : '人');
+    if($('waveN')) $('waveN').textContent = mpNet.subMode === 'mp_arms' ? (P.armsKills || 0) : stats.kills;
+    if($('leftLbl')) $('leftLbl').textContent = '房间在线';
+    if($('left')) $('left').textContent = (remotePlayers.size + 1) + '人';
+    if($('mpRoomTxt')) $('mpRoomTxt').textContent = '房间 ' + (mpNet.roomCode || '------');
+    if($('mpPingTxt')) $('mpPingTxt').textContent = (mpNet.pingMs || '--') + 'ms';
+    if($('mpScoreboard')) $('mpScoreboard').style.display = mpNet.scoreboardOpen ? 'block' : 'none';
+    if($('objBar')) $('objBar').style.display = 'none';
+    if($('objMarker')) $('objMarker').style.display = 'none';
+  } else if(gameMode === 'range'){
     if($('waveLbl')) $('waveLbl').textContent = '命中';
     if($('waveUnit')) $('waveUnit').textContent = '发';
     if($('waveN')) $('waveN').textContent = rangeStats.hits;
@@ -7466,19 +8035,20 @@ function updateFaceMosaics(){
   const asp = Math.max(0.5, camera.aspect || 1);
   const maxDist = 21.5 * (1.15 / Math.max(0.22, tanHalf));
   _fmCands.length = 0;
-  for(let i=0;i<enemies.length;i++){
-    const e = enemies[i];
-    if(!e.headAnchor || (e.dead && e.deadT > 8)) continue;
+  const checkMosaicCand = e=>{
+    if(!e || !e.headAnchor || (e.dead && e.deadT > 8)) return;
     _fmPt.set(0, 0.093, 0.088).applyMatrix4(e.headAnchor.matrixWorld);
     _fmDir.copy(_fmPt).sub(_fmCamPos);
     const dist = _fmDir.length();
-    if(dist < 0.18 || dist > maxDist) continue;
+    if(dist < 0.18 || dist > maxDist) return;
     _fmDir.divideScalar(dist);
-    if(_fmDir.dot(_fmCamFwd) < 0.05) continue;
+    if(_fmDir.dot(_fmCamFwd) < 0.05) return;
     _fmHeadFwd.set(0,0,1).transformDirection(e.headAnchor.matrixWorld);
-    if(_fmHeadFwd.dot(_fmDir) > 0.22) continue;
+    if(_fmHeadFwd.dot(_fmDir) > 0.22) return;
     _fmCands.push({e, dist});
-  }
+  };
+  for(let i=0;i<enemies.length;i++) checkMosaicCand(enemies[i]);
+  remotePlayers.forEach(rp=>checkMosaicCand(rp.e));
   if(_fmCands.length > 1) _fmCands.sort((a,b)=>a.dist - b.dist);
   const effH = clamp(innerHeight || 720, 720, 1080);
   let slot = 0;
@@ -7538,7 +8108,10 @@ function frame(){
       camera.rotation.x=lerp(camera.rotation.x,-0.3,Math.min(1,dt*2));
     }
     for(let i=0;i<enemies.length;i++) updEnemy(enemies[i],dt);
-    if(gameMode === 'range'){
+    if(gameMode === 'mp'){
+      updateMultiplayer(dt);
+      if(mpNet.subMode === 'mp_range') updateRange(dt);
+    } else if(gameMode === 'range'){
       updateRange(dt);
     } else if(gameMode === 'armsrace'){
       updateArmsRace(dt);
@@ -7792,7 +8365,7 @@ function buildSaveData(){
 }
 
 function saveGame(kind){
-  if(!playing || gameMode === 'range' || (P.dead && gameMode !== 'armsrace') || armsFinished) return false;
+  if(!playing || gameMode === 'range' || gameMode === 'mp' || (P.dead && gameMode !== 'armsrace') || armsFinished) return false;
   const data = buildSaveData();
   const ok = LS_set(SAVE_KEY, data);
   idbPut(SAVE_KEY, data);
@@ -8558,6 +9131,8 @@ function closeGunsmith(){
     openLoadout('menu');
   } else if(gsReturnTo === 'deploy'){
     openDeploy(depMode);
+  } else if(gsReturnTo === 'mp'){
+    openMpLobby();
   } else {
     showScreen('menu');
     refreshMenuSaveInfo();
@@ -8929,6 +9504,177 @@ if($('rangeBtn')) $('rangeBtn').onclick = ()=>{
   beginGame(null, {mode:'range', mapId:'r1_range'});
   enterPlay();
 };
+
+/* ---- 多人联机大厅交互 ---- */
+let mpLobbyMode = SETTINGS.lastMpMode || 'mp_ffa';
+function renderMpLobbyMaps(){
+  const sel = $('mpMapSel');
+  if(!sel) return;
+  const list = mpLobbyMode === 'mp_range' ? ['r1_range'] : ARMS_MAP_IDS.concat(ENDLESS_MAP_IDS, STAGE_MAP_IDS);
+  sel.innerHTML = '';
+  list.forEach(mid=>{
+    const mp = MAPS[mid];
+    if(!mp) return;
+    const op = document.createElement('option');
+    op.value = mid;
+    op.textContent = mp.name + ' · ' + mp.sub;
+    sel.appendChild(op);
+  });
+  const target = list.indexOf(SETTINGS.lastMpMap) >= 0 ? SETTINGS.lastMpMap : list[0];
+  sel.value = target;
+}
+function syncMpModeTabs(){
+  if($('mpModeFfa'))   $('mpModeFfa').classList.toggle('on', mpLobbyMode === 'mp_ffa');
+  if($('mpModeArms'))  $('mpModeArms').classList.toggle('on', mpLobbyMode === 'mp_arms');
+  if($('mpModeRange')) $('mpModeRange').classList.toggle('on', mpLobbyMode === 'mp_range');
+}
+function getEffectiveMpServer(){
+  const inp = $('mpServerInput') ? $('mpServerInput').value.trim() : '';
+  return inp || SETTINGS.mpServerUrl || DEFAULT_MP_SERVER;
+}
+function openMpLobby(prefillCode){
+  if(!assetsReady) return;
+  if($('mpServerInput')) $('mpServerInput').value = SETTINGS.mpServerUrl || '';
+  if($('mpNameInput'))   $('mpNameInput').value = SETTINGS.mpName || ('特勤-' + DEVICE_ID.slice(0,4).toUpperCase());
+  if($('mpAdvBox'))      $('mpAdvBox').open = false;
+  if(prefillCode && $('mpCodeInput')){
+    $('mpCodeInput').value = String(prefillCode).toUpperCase();
+    $('mpSrvStatus').textContent = '✓ 已识别邀请房间码 ' + String(prefillCode).toUpperCase() + '，点击「输入房间码加入」即可进房';
+    $('mpSrvStatus').style.color = '#9fd4a0';
+  } else if($('mpSrvStatus')){
+    $('mpSrvStatus').textContent = '✓ 已内置免费联机服务器，无需填写地址，直接点击即可匹配或邀请';
+    $('mpSrvStatus').style.color = '#a8dbb0';
+  }
+  mpLobbyMode = SETTINGS.lastMpMode || 'mp_ffa';
+  syncMpModeTabs();
+  renderMpLobbyMaps();
+  showScreen('mpLobby');
+}
+if($('mpBtn')) $('mpBtn').onclick = ()=>{ initAudio(); sfxClick(); openMpLobby(); };
+if($('mpBackBtn')) $('mpBackBtn').onclick = ()=>{ initAudio(); sfxClick(); showScreen('menu'); refreshMenuSaveInfo(); };
+if($('mpGsBtn')) $('mpGsBtn').onclick = ()=>{ initAudio(); sfxClick(); openGunsmith('mp', SETTINGS.loadout.primary || 'nw9'); };
+if($('mpLoBtn')) $('mpLoBtn').onclick = ()=>{ initAudio(); sfxClick(); openLoadout('menu'); };
+[['mpModeFfa','mp_ffa'],['mpModeArms','mp_arms'],['mpModeRange','mp_range']].forEach(pair=>{
+  if($(pair[0])) $(pair[0]).onclick = ()=>{
+    initAudio(); sfxClick();
+    mpLobbyMode = pair[1];
+    SETTINGS.lastMpMode = mpLobbyMode;
+    syncMpModeTabs();
+    renderMpLobbyMaps();
+  };
+});
+if($('mpTestBtn')) $('mpTestBtn').onclick = async ()=>{
+  initAudio(); sfxClick();
+  const custom = $('mpServerInput').value.trim();
+  SETTINGS.mpServerUrl = custom; saveSettings(true);
+  const httpBase = mpHttpUrl(getEffectiveMpServer());
+  const st = $('mpSrvStatus');
+  if(!httpBase){ st.textContent = '服务器地址格式无效'; st.style.color = '#ff9b8a'; return; }
+  st.textContent = '正在检测 Cloudflare Workers 服务器连通性…'; st.style.color = '#cfe8d2';
+  const t0 = performance.now();
+  try{
+    const r = await fetch(httpBase + '/health', {cache:'no-store'});
+    const j = await r.json();
+    if(j && j.ok){
+      const ms = Math.max(1, Math.round(performance.now() - t0));
+      st.textContent = '✓ 服务器在线（延迟 ' + ms + ' ms）· 已准备好快速匹配或好友开黑';
+      st.style.color = '#9fd4a0';
+    } else throw new Error('bad response');
+  }catch(err){
+    st.textContent = '✕ 无法连通该地址，请检查网络或清空白框恢复内置默认服';
+    st.style.color = '#ff8a8a';
+  }
+};
+function genRoomCode(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for(let i=0;i<6;i++) out += chars[Math.floor(Math.random()*chars.length)];
+  return out;
+}
+if($('mpQuickBtn')) $('mpQuickBtn').onclick = async ()=>{
+  initAudio(); sfxClick();
+  const srv = getEffectiveMpServer();
+  const httpBase = mpHttpUrl(srv);
+  const nm = $('mpNameInput').value.trim() || ('特勤-' + DEVICE_ID.slice(0,4).toUpperCase());
+  const mapId = $('mpMapSel').value || (mpLobbyMode === 'mp_range' ? 'r1_range' : 'a1_dockyard');
+  SETTINGS.mpName = nm; SETTINGS.lastMpMode = mpLobbyMode; SETTINGS.lastMpMap = mapId;
+  saveSettings(true);
+  const st = $('mpSrvStatus');
+  st.textContent = '⚡ 正在为你匹配在线房间…'; st.style.color = '#cfe8d2';
+  try{
+    const r = await fetch(httpBase + '/quickmatch?mode=' + encodeURIComponent(mpLobbyMode) + '&mapId=' + encodeURIComponent(mapId), {cache:'no-store'});
+    const j = await r.json();
+    if(!j || !j.ok || !j.roomCode) throw new Error('quickmatch failed');
+    st.textContent = j.create
+      ? ('未找到空位房间，已为你开启新公开房 ' + j.roomCode + ' …')
+      : ('✓ 已匹配到房间 ' + j.roomCode + '（当前 ' + (j.players||1) + ' 人），正在进入…');
+    st.style.color = '#9fd4a0';
+    connectMultiplayer({
+      serverUrl:srv, roomCode:j.roomCode, create:!!j.create, isPublic:true,
+      mode:j.mode || mpLobbyMode, mapId:j.mapId || mapId, name:nm,
+      onError:msg=>{ st.textContent = '✕ ' + msg; st.style.color = '#ff8a8a'; }
+    });
+  }catch(err){
+    st.textContent = '✕ 快速匹配请求失败，请检查网络连接'; st.style.color = '#ff8a8a';
+  }
+};
+if($('mpCreateBtn')) $('mpCreateBtn').onclick = ()=>{
+  initAudio(); sfxClick();
+  const custom = $('mpServerInput') ? $('mpServerInput').value.trim() : '';
+  const srv = getEffectiveMpServer();
+  const nm  = $('mpNameInput').value.trim() || ('特勤-' + DEVICE_ID.slice(0,4).toUpperCase());
+  const mapId = $('mpMapSel').value || 'a1_dockyard';
+  SETTINGS.mpServerUrl = custom; SETTINGS.mpName = nm; SETTINGS.lastMpMode = mpLobbyMode; SETTINGS.lastMpMap = mapId;
+  saveSettings(true);
+  const code = genRoomCode();
+  const inviteTxt = (location.protocol.startsWith('http') ? (location.origin + location.pathname + '#mp=' + code) : code);
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inviteTxt).catch(()=>{});
+  $('mpSrvStatus').textContent = '正在创建好友房间 ' + code + '（已复制邀请码/链接）…';
+  $('mpSrvStatus').style.color = '#9fd4a0';
+  connectMultiplayer({
+    serverUrl:srv, roomCode:code, create:true, isPublic:false, mode:mpLobbyMode, mapId:mapId, name:nm,
+    onError:msg=>{ $('mpSrvStatus').textContent = '✕ ' + msg; $('mpSrvStatus').style.color = '#ff8a8a'; }
+  });
+};
+if($('mpJoinBtn')) $('mpJoinBtn').onclick = ()=>{
+  initAudio(); sfxClick();
+  const custom = $('mpServerInput') ? $('mpServerInput').value.trim() : '';
+  const srv = getEffectiveMpServer();
+  const nm  = $('mpNameInput').value.trim() || ('特勤-' + DEVICE_ID.slice(0,4).toUpperCase());
+  const code = $('mpCodeInput').value.trim().toUpperCase();
+  SETTINGS.mpServerUrl = custom; SETTINGS.mpName = nm;
+  saveSettings(true);
+  $('mpSrvStatus').textContent = '正在加入房间 ' + code + ' …';
+  connectMultiplayer({
+    serverUrl:srv, roomCode:code, create:false, isPublic:false, name:nm,
+    onError:msg=>{ $('mpSrvStatus').textContent = '✕ ' + msg; $('mpSrvStatus').style.color = '#ff8a8a'; }
+  });
+};
+if($('mpHudBadge')){
+  ['pointerdown','mousedown'].forEach(ev=>$('mpHudBadge').addEventListener(ev, e=>e.stopPropagation()));
+  $('mpCopyBtn').onclick = ()=>{
+    const code = mpNet.roomCode || '';
+    if(!code) return;
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).catch(()=>{});
+    toast('已复制房间码：' + code, 1800);
+  };
+  $('mpSbBtn').onclick = ()=>{
+    mpNet.scoreboardOpen = !mpNet.scoreboardOpen;
+    if(mpNet.scoreboardOpen) renderMpScoreboard();
+  };
+}
+addEventListener('keydown', e=>{
+  if(e.code === 'Tab' && playing && gameMode === 'mp' && !paused){
+    e.preventDefault();
+    mpNet.scoreboardOpen = true;
+    renderMpScoreboard();
+  }
+});
+addEventListener('keyup', e=>{
+  if(e.code === 'Tab' && gameMode === 'mp'){
+    mpNet.scoreboardOpen = false;
+  }
+});
 if($('rangeBar')){
   ['pointerdown','mousedown'].forEach(ev=>$('rangeBar').addEventListener(ev, e=>e.stopPropagation()));
   $('rngWeaponBtn').onclick = ()=>{ initAudio(); cycleRangeWeapon(1); };
@@ -8941,13 +9687,16 @@ $('pauseSettingsBtn').onclick = ()=>openSettings('pause');
 $('resumeBtn').onclick = ()=>resumeGame();
 $('saveBtn').onclick = ()=>{ saveGame('manual'); updatePauseSaveInfo(); };
 $('quitBtn').onclick = ()=>{
-  saveGame('manual');
+  if(gameMode === 'mp') disconnectMultiplayer(true);
+  else saveGame('manual');
   playing = false; paused = false;
   setObjBeacon('off');
   $('hud').style.display = 'none';
   $('lockHint').style.display = 'none';
   if($('objMarker')) $('objMarker').style.display = 'none';
   if($('rangeBar')) $('rangeBar').style.display = 'none';
+  if($('mpHudBadge')) $('mpHudBadge').style.display = 'none';
+  if($('mpScoreboard')) $('mpScoreboard').style.display = 'none';
   showTouchUI(false);
   enemies.forEach(e=>scene.remove(e.group)); enemies.length = 0; enemyParts.length = 0; pendingSpawns.length = 0;
   clearBloodPools();
@@ -8977,14 +9726,21 @@ $('nextStageBtn').onclick = ()=>{
   enterPlay();
 };
 $('replayStageBtn').onclick = ()=>{
+  if(gameMode === 'mp'){
+    mpSend({t:'rematch'});
+    return;
+  }
   hideAllScreens();
   beginGame(null, {mode:gameMode === 'armsrace' ? 'armsrace' : 'stage', mapId:currentMapId, difficulty:SETTINGS.difficulty});
   enterPlay();
 };
 $('vicMenuBtn').onclick = ()=>{
+  if(gameMode === 'mp') disconnectMultiplayer(true);
   playing = false; paused = false;
   $('hud').style.display = 'none';
   if($('rangeBar')) $('rangeBar').style.display = 'none';
+  if($('mpHudBadge')) $('mpHudBadge').style.display = 'none';
+  if($('mpScoreboard')) $('mpScoreboard').style.display = 'none';
   showScreen('menu');
   refreshMenuSaveInfo();
 };
@@ -9147,10 +9903,18 @@ applyLayout(getLayout());
 refreshMenuSaveInfo();
 
 if(!HASH.autostart){
+  const mpHashMatch = String(location.hash || '').match(/mp=([A-Za-z0-9]{4,8})/i);
   if(!SETTINGS.bootSeen){
     showScreen('power');
   } else if(!SETTINGS.control){
     openControlPicker();
+  } else if(mpHashMatch){
+    const waitAssetTimer = setInterval(()=>{
+      if(assetsReady){
+        clearInterval(waitAssetTimer);
+        openMpLobby(mpHashMatch[1].toUpperCase());
+      }
+    }, 120);
   } else {
     showScreen('menu');
     refreshMenuSaveInfo();
@@ -9434,6 +10198,26 @@ function scheduleSelfTest(){
       rangeModeOk = !!(isRange && tgtsOk && dummiesOk && barVis && noOverwriteSave && movedOk && steelDownOk && steelResetOk && w0 !== w1 && drillOk);
     }
 
+    let mpClientOk = false;
+    {
+      const urlOk = (typeof DEFAULT_MP_SERVER === 'string' && DEFAULT_MP_SERVER.startsWith('https://') &&
+                     normalizeMpUrl('https://nightwatch-mp.test.workers.dev/') === 'wss://nightwatch-mp.test.workers.dev' &&
+                     mpHttpUrl('wss://nightwatch-mp.test.workers.dev/') === 'https://nightwatch-mp.test.workers.dev');
+      const domOk = !!($('mpBtn') && $('mpLobby') && $('mpQuickBtn') && $('mpAdvBox') && !$('mpAdvBox').open && $('mpServerInput') && $('mpCodeInput') && $('mpCreateBtn') && $('mpJoinBtn') && $('mpHudBadge'));
+      beginGame(null, {mode:'mp', mapId:'a1_dockyard', mpSubMode:'mp_ffa', mpRoomCode:'TEST88'});
+      const mpModeSet = (gameMode === 'mp' && $('mpHudBadge').style.display === 'flex' && saveGame('manual') === false);
+      const rp = mpCreateRemoteAvatar({id:'p2', name:'好友01', x:0, y:0, z:18.5, yaw:0, hp:100, weaponId:'nw9'});
+      if(rp){ rp.tx = 2.5; rp.moving = true; rp.speed = 3.0; }
+      for(let mi=0;mi<12;mi++) updateMultiplayer(0.05);
+      const interpOk = !!(rp && rp.e.x > 0.5 && remoteHitParts.length >= 3);
+      renderMpScoreboard();
+      const sbOk = !!($('mpSbBody') && $('mpSbBody').textContent.indexOf('好友01') >= 0);
+      mpClearAllRemotes();
+      const cleanOk = (remotePlayers.size === 0 && remoteHitParts.length === 0);
+      if($('mpHudBadge')) $('mpHudBadge').style.display = 'none';
+      mpClientOk = !!(urlOk && domOk && mpModeSet && interpOk && sbOk && cleanOk);
+    }
+
     SETTINGS.difficulty = 'normal';
     gameMode = 'endless';
     playing = true; paused = false; P.dead = false; armsFinished = false; stageWon = false;
@@ -9536,6 +10320,7 @@ function scheduleSelfTest(){
         diffsOk: diffsOk,
         stageModeOk: stageModeOk,
         armsRaceOk: armsRaceOk,
+        mpClientOk: mpClientOk,
         rangeModeOk: rangeModeOk,
         inspectOk: inspectOk,
         weaponPoseOk: weaponPoseOk,
